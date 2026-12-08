@@ -6,3 +6,4 @@ docs/PROJECT_DEFINITION.md
 supabase/.temp
 test-results
 playwright-report
+supabase/seed.sql

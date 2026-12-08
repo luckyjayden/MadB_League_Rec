@@ -169,6 +169,11 @@ export function GameRoomPage() {
               >
                 기록 시작하기
               </Button>
+              {typeof navigator !== 'undefined' && !('wakeLock' in navigator) && (
+                <p className="mt-2 text-center text-sm text-amber-700">
+                  이 기기는 화면 꺼짐 방지를 지원하지 않습니다. 경기 중에는 설정에서 자동 잠금을 꺼 주세요.
+                </p>
+              )}
               {!isToday && (
                 <p className="mt-2 text-center text-sm text-slate-500">
                   {isAdmin

@@ -1,0 +1,86 @@
+name: DB 백업
+
+# 매주 1회(월요일) + 일정 다음 날 DB 전체를 내보내 Actions 보관 파일로 저장하고 최근 8회분만 남긴다.
+# 필요한 시크릿: SUPABASE_DB_URL(필수), SUPABASE_URL·SUPABASE_ANON_KEY(일정 확인), BACKUP_PASSPHRASE(선택, 암호화)
+on:
+  schedule:
+    - cron: '30 18 * * *' # 매일 03:30 KST에 실행해 조건을 확인
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '조건과 관계없이 지금 백업'
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 백업할 날인지 확인 (월요일 또는 어제가 경기 일정)
+        id: check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          FORCE: ${{ github.event.inputs.force }}
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          yesterday=$(TZ=Asia/Seoul date -d 'yesterday' +%F)
+          dow=$(TZ=Asia/Seoul date +%u)
+          run=false
+          [ "$FORCE" = "true" ] && run=true
+          [ "$dow" = "1" ] && run=true
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            n=$(curl -s -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              "$SUPABASE_URL/rest/v1/schedules?select=id&game_date=eq.$yesterday" | grep -o '"id"' | wc -l)
+            [ "$n" -gt 0 ] && run=true
+          fi
+          echo "today=$today run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "stamp=$(TZ=Asia/Seoul date +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+
+      - name: PostgreSQL 클라이언트 설치
+        if: steps.check.outputs.run == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+
+      - name: 덤프
+        if: steps.check.outputs.run == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::SUPABASE_DB_URL 시크릿이 필요합니다 (docs/HUMAN_TASKS.md H-005)"; exit 1; fi
+          mkdir -p backup
+          f="backup/madb-${{ steps.check.outputs.stamp }}"
+          # public(리그 데이터) + auth(로그인 계정) 스키마. 비밀번호·토큰은 덤프 파일을 보호해 관리한다.
+          pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges --schema=public --schema=auth -Fc -f "$f.dump"
+          if [ -n "$BACKUP_PASSPHRASE" ]; then
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" -c "$f.dump" && rm "$f.dump"
+          fi
+          ls -la backup
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.run == 'true'
+        with:
+          name: db-backup-${{ steps.check.outputs.stamp }}
+          path: backup/
+          retention-days: 90
+
+      - name: 최근 8회분만 남기기
+        if: steps.check.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("db-backup-")) | select(.expired == false) | "\(.created_at) \(.id)"' \
+            | sort -r | tail -n +9 | while read -r _ id; do
+              echo "삭제: $id"; gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+            done

@@ -2,71 +2,85 @@
 
 Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 작업을 제외한 개발을 계속한다.
 비밀 키·토큰은 이 파일이나 Git에 붙여넣지 않는다. 로컬 `.env.local` 또는 배포 플랫폼의 환경변수 입력란에만 등록한다.
+자세한 메뉴 경로와 확인 SQL은 [`DEPLOYMENT.md`](DEPLOYMENT.md)에 있다.
+
+## 지금 바로 필요한 결정
+
+없음. 아래 외부 설정만 끝나면 배포할 수 있다. (해석이 필요했던 규칙은 `DECISIONS.md`의 `ASSUMPTION`으로 진행했으며, 다르게 원하면 알려 주면 된다 — 특히 D-012 몰수당한 팀의 개인 평균 경기 수, D-014 길게 누르기 판정 구간, D-017 동점 처리.)
 
 ## 외부 서비스 설정
 
-### H-001 — Supabase 프로젝트 생성 및 연결
+### H-001 — Supabase 프로젝트 생성 및 마이그레이션 적용
 
-- 목적: Postgres, Auth, RLS, Realtime 사용
+- 목적: Postgres, Auth, RLS, Realtime, 예약 작업(pg_cron)
 - 사람의 작업:
-  1. Supabase에서 프로젝트 생성
-  2. Project URL과 anon/publishable key 확인
-  3. 로컬 `.env.local`에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 입력
-  4. 운영용 DB 비밀번호와 service role key는 안전한 비밀 저장소에만 보관
-- Claude가 할 일: 스키마, migration, seed, RLS, client adapter, 연결 확인 스크립트 준비
-- 완료 확인: 로컬 앱에서 Supabase health/query 확인, migration 적용 성공
-- 상태: NOT_STARTED
+  1. supabase.com에서 프로젝트 생성(리전 Seoul 권장), DB 비밀번호는 비밀 저장소에 보관
+  2. `npx supabase login` → `npx supabase link --project-ref <ref>` → `npx supabase db push` (또는 SQL Editor에 `supabase/migrations/*`를 파일명 순서대로 실행)
+  3. DEPLOYMENT.md ②의 확인 SQL 3개 실행(RLS 0행, Realtime 3개 테이블, cron 작업 1개). cron이 비어 있으면 Extensions에서 pg_cron을 켜고 안내된 `cron.schedule` 실행
+  4. Project URL과 anon(또는 publishable) key 확인 → 로컬 개발 시 `.env.local`의 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- Claude가 한 일: 스키마·RLS·계산 뷰·RPC·Realtime·cron 마이그레이션, PGlite로 재현 테스트, client adapter, `supabase/config.toml`, 예시 `seed.sql`(로컬 전용)
+- 완료 확인: 배포 주소(또는 `.env.local` 설정 후 로컬)에서 비로그인으로 홈이 열리고 "아직 리그가 없습니다"가 보임
+- 상태: NOT_STARTED — 실제 Supabase 연결 테스트는 이 작업 전까지 BLOCKED_EXTERNAL
 
 ### H-002 — 카카오 디벨로퍼스 앱 및 로그인 설정
 
-- 목적: 운영 카카오 로그인
-- 사람의 작업:
-  1. Kakao Developers 앱 생성
-  2. 플랫폼에 로컬 개발 주소와 최종 배포 도메인 등록
-  3. 카카오 로그인 활성화 및 필요한 redirect URI 등록
-  4. 이메일 동의 없이 사용자 허용하는 구성 확인
-  5. Supabase Auth의 Kakao provider에 REST API 키/Client secret 등 대시보드가 요구하는 값 등록
-- Claude가 할 일: OAuth 진입/콜백/세션 처리, 오류 상태, 설정 문서 및 redirect URI 목록 제공
-- 완료 확인: 실제 카카오 계정으로 로그인/로그아웃/새로고침 세션 유지 확인
+- 목적: 운영 카카오 로그인(이메일 없이)
+- 사람의 작업: DEPLOYMENT.md ③ 1~7
+  - 플랫폼 Web 도메인: `http://localhost:5173`, 배포 주소
+  - 카카오 Redirect URI: `https://<프로젝트 ref>.supabase.co/auth/v1/callback`
+  - 동의항목: 닉네임 필수(이메일 사용 안 함)
+  - Supabase Kakao provider: REST API 키, Client Secret, **Allow users without an email** 켜기
+  - Supabase Redirect URLs: `<배포 주소>/auth/callback`, `http://localhost:5173/auth/callback`
+- Claude가 한 일: 카카오 로그인 진입/콜백(PKCE)/세션 유지/로그아웃, 오류 표시, 첫 로그인 시 프로필 자동 생성 트리거
+- 완료 확인: 실제 카카오 계정으로 로그인 → 새로고침 후 유지 → 로그아웃
 - 상태: NOT_STARTED
 
 ### H-003 — Vercel 프로젝트 연결 및 환경변수 등록
 
 - 목적: 웹 배포
 - 사람의 작업:
-  1. GitHub 저장소를 Vercel에 연결
-  2. Preview/Production 환경변수 등록
-  3. 배포 도메인 확정
-- Claude가 할 일: Vite 빌드/배포 설정, SPA rewrite, PWA 설정, CI 확인
-- 완료 확인: 배포 URL에서 공개 화면 접속 및 로그인 callback 도달
+  1. 이 브랜치를 GitHub에 push하고 main에 병합(현재 작업 브랜치: `dev/mvp`, 원격 push는 하지 않았음)
+  2. Vercel에서 저장소 Import(설정은 `vercel.json`이 지정)
+  3. Production·Preview 환경변수: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+  4. 배포 도메인 확정 → H-002의 카카오·Supabase 주소에 반영
+- Claude가 한 일: Vite 빌드·SPA rewrite·캐시/보안 헤더(`vercel.json`), PWA, 운영 빌드에서 로컬 모드 제거 확인, CI
+- 완료 확인: 배포 URL에서 공개 화면 접속, 카카오 로그인 후 `/auth/callback`을 거쳐 홈으로 돌아옴
 - 상태: NOT_STARTED
 
-### H-004 — 카카오 JavaScript SDK 도메인 등록
+### H-004 — 첫 관리자 지정
+
+- 목적: 운영자 계정에 관리자 권한 부여(최초 1회, 이후는 화면에서)
+- 사람의 작업: 배포 주소에서 카카오 로그인 1회 → SQL Editor에서
+  `update public.profiles set is_admin = true where id = '<내 프로필 id>';` (DEPLOYMENT.md ⑤)
+- 완료 확인: 메뉴에 관리자 항목이 보이고 선수단 관리가 열림
+- 상태: NOT_STARTED (H-001·H-002 이후)
+
+### H-005 — GitHub Actions 시크릿(일시 정지 방지·백업)
+
+- 목적: 매일 Supabase 조회(7일 비활성 정지 방지), 매주·일정 다음 날 DB 백업(최근 8회분)
+- 사람의 작업: 저장소를 **비공개**로 유지하고 Settings → Secrets → Actions에 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_DB_URL`(Session pooler URI), 선택 `BACKUP_PASSPHRASE` 등록
+- Claude가 한 일: `.github/workflows/keepalive.yml`, `backup.yml`(조건 확인·pg_dump·선택 암호화·8회분 유지), `ci.yml`, 복구 절차 문서
+- 완료 확인: Actions에서 두 워크플로를 수동 실행해 성공, 백업 보관 파일 생성
+- 상태: NOT_STARTED
+
+### H-006 — 카카오 JavaScript SDK 도메인 등록
 
 - 목적: 카카오 공유 SDK를 추후 사용할 때 도메인 제한 충족
 - MVP: 카카오톡 알럿/공유는 2차 기능이므로 MVP 출시 차단 항목은 아님
-- 사람의 작업: 실제 도메인을 확정한 뒤 Kakao Developers 플랫폼 Web 도메인에 등록
-- Claude가 할 일: 2차 기능 구현 시 SDK adapter와 설정 가이드 작성
+- 사람의 작업: 실제 도메인을 확정한 뒤 Kakao Developers 플랫폼 Web 도메인에 등록(H-002와 같은 메뉴)
 - 상태: DEFERRED_POST_MVP
-
-### H-005 — GitHub Actions 백업 저장 위치 및 권한
-
-- 목적: 주간 및 일정 다음 날 DB 백업, 최근 8회분 유지
-- 사람의 작업: 비공개 저장소/Actions artifact 등 저장 위치 선택 및 필요한 repository secrets 권한 설정
-- Claude가 할 일: 백업 workflow와 retention 로직 준비, 복구 절차 문서화
-- 상태: NEEDS_SETUP
 
 ## 실제 사용자 검증
 
-### H-006 — 실기기·실제 경기 시범 운영
+### H-007 — 실기기·실제 경기 시범 운영
 
-- 사람의 작업:
-  - iOS Safari 및 Android Chrome 휴대폰 2대 이상으로 기록자 동시 입력
-  - 네트워크 끊김/복구, 앱 백그라운드/복귀, 가로 화면 확인
+- 사람의 작업: [`TRIAL_RUN.md`](TRIAL_RUN.md)의 준비 P1~P6, 경기 당일 T1~T14, 경기 후 C1~C4
+  - iOS Safari·Android Chrome 휴대폰 2대 이상 동시 기록, 비행기 모드 끊김/복구, 백그라운드/복귀, 가로 화면
   - 종이 기록지와 점수·개인 기록 대조
-  - 백업 파일 복구 연습
-- Claude가 할 일: 테스트 시나리오, 결과 기록 템플릿, 발견된 오류 수정
-- 상태: NOT_STARTED
+  - 백업 파일 복원 연습 1회
+- Claude가 한 일: 시나리오·결과 기록 표, 기록자 한 장 안내(`RECORDER_GUIDE.md`), 자동 E2E(기록자 2명 실시간·오프라인 재전송 포함)
+- 완료 확인: C4 "기록자 2명이 도움 없이 기록 완료" → MVP 출시
+- 상태: NOT_STARTED (H-001~H-004 이후)
 
 ## 상태값
 
@@ -75,13 +89,3 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
 - `BLOCKED`: 사람 작업 전에는 해당 통합 테스트 불가
 - `DONE`: 완료 확인됨
 - `DEFERRED_POST_MVP`: MVP 이후로 미룸
-
-## Claude가 사용자에게 요청할 때
-
-요청은 다음 형식으로 간결하게 한다.
-
-1. 왜 필요한가
-2. 어느 서비스의 어느 메뉴에서 무엇을 해야 하는가
-3. 어떤 URL/값을 등록해야 하는가 (비밀값은 채팅에 보내지 말고 환경변수로 직접 입력)
-4. 완료 후 어떤 동작으로 확인하는가
-5. 이 작업이 막는 범위와, 그동안 계속 진행할 수 있는 범위

@@ -69,7 +69,6 @@ export function createSupabaseBackend(env: AppEnv): Backend {
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
           scopes: 'profile_nickname',
-          queryParams: { scope: 'profile_nickname' },
         },
       })
       if (error) throw toBackendError(error)

@@ -1,0 +1,27 @@
+name: Supabase 일시 정지 방지
+
+# 무료 Supabase 프로젝트는 7일 동안 활동이 없으면 정지된다. 매일 가벼운 조회를 보낸다.
+on:
+  schedule:
+    - cron: '17 3 * * *' # 매일 12:17 KST
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 공개 조회 1건
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL / SUPABASE_ANON_KEY 시크릿이 없어 건너뜁니다 (docs/HUMAN_TASKS.md H-005)"
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/seasons?select=id&limit=1")
+          echo "HTTP $code"
+          test "$code" = "200"
