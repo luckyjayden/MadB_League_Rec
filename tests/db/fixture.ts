@@ -27,8 +27,16 @@ export interface GameRow {
 
 // 2027 상반기: 첫 일정 2027-03-13(토)
 export const DATES = [
-  '2027-03-13', '2027-03-27', '2027-04-10', '2027-04-24', '2027-05-08',
-  '2027-05-22', '2027-06-05', '2027-06-19', '2027-07-03', '2027-07-17',
+  '2027-03-13',
+  '2027-03-27',
+  '2027-04-10',
+  '2027-04-24',
+  '2027-05-08',
+  '2027-05-22',
+  '2027-06-05',
+  '2027-06-19',
+  '2027-07-03',
+  '2027-07-17',
 ]
 
 export async function setupSeason(opts: { playersPerTeam?: number } = {}): Promise<Fixture> {
@@ -38,7 +46,9 @@ export async function setupSeason(opts: { playersPerTeam?: number } = {}): Promi
   const admin = as(db, adminId)
   const names = Array.from({ length: n * 4 }, (_, i) => `선수${String(i + 1).padStart(2, '0')}`)
   await admin.rpc('admin_add_players', { p_names: names })
-  const rows = await db.query<{ id: string; name: string }>(`select id, name from public.players order by name`)
+  const rows = await db.query<{ id: string; name: string }>(
+    `select id, name from public.players order by name`,
+  )
   const ids = rows.rows.map((r) => r.id)
   const userOf = new Map<string, string>()
   for (const pid of ids) userOf.set(pid, await createUser(db, { playerId: pid }))
@@ -51,9 +61,10 @@ export async function setupSeason(opts: { playersPerTeam?: number } = {}): Promi
     p_captain_ids: byTeam.map((p) => p[0]),
   })
   const teamRows = (
-    await db.query<{ id: string; slot: string }>(`select id, slot from public.teams where season_id = $1 order by slot`, [
-      seasonId,
-    ])
+    await db.query<{ id: string; slot: string }>(
+      `select id, slot from public.teams where season_id = $1 order by slot`,
+      [seasonId],
+    )
   ).rows
   await admin.rpc('admin_save_draft', {
     p_season_id: seasonId,
@@ -67,7 +78,10 @@ export async function setupSeason(opts: { playersPerTeam?: number } = {}): Promi
     )
   ).rows
   const teams = Object.fromEntries(
-    teamRows.map((t, i) => [t.slot, { id: t.id, players: byTeam[i]!, captainUser: userOf.get(byTeam[i]![0]!)! }]),
+    teamRows.map((t, i) => [
+      t.slot,
+      { id: t.id, players: byTeam[i]!, captainUser: userOf.get(byTeam[i]![0]!)! },
+    ]),
   ) as Fixture['teams']
 
   return {
@@ -93,7 +107,15 @@ export function teamSlotOf(f: Fixture, teamId: string): 'A' | 'B' | 'C' | 'D' {
 }
 
 /** 관리자 권한으로 이벤트를 직접 넣는다 (계산 테스트용) */
-export async function addPoints(f: Fixture, gameId: string, teamId: string, playerId: string, stat: string, count: number, quarter = 1) {
+export async function addPoints(
+  f: Fixture,
+  gameId: string,
+  teamId: string,
+  playerId: string,
+  stat: string,
+  count: number,
+  quarter = 1,
+) {
   for (let i = 0; i < count; i++) {
     await f.db.query(
       `insert into public.stat_events (id, game_id, team_id, player_id, stat, delta, quarter, device_id, device_seq)

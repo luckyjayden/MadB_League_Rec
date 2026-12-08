@@ -5,15 +5,29 @@
  * - 9번째 일정은 "오늘" — 제출서 완료, 기록 대기 상태라 바로 기록지를 시험할 수 있다
  * 운영 DB에는 사용하지 않는다.
  */
-import type { PGlite } from '@electric-sql/pglite'
-import { callRpc, withActor } from './pgliteDb'
+import { callRpc, withActor, type TransactionalDb } from './pgliteDb'
 import { buildSeasonSchedule } from '@/domain/schedule'
 import { buildDayRotation } from '@/domain/rotation'
 import { STAT_TYPES, type StatType, statPoints } from '@/domain/stats'
 import { leagueToday } from '@/domain/deadline'
 
 const SURNAMES = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임']
-const GIVEN = ['민준', '서준', '도윤', '예준', '시우', '하준', '주원', '지호', '지후', '준우', '현우', '건우', '우진', '선우']
+const GIVEN = [
+  '민준',
+  '서준',
+  '도윤',
+  '예준',
+  '시우',
+  '하준',
+  '주원',
+  '지호',
+  '지후',
+  '준우',
+  '현우',
+  '건우',
+  '우진',
+  '선우',
+]
 
 export const SEED_ADMIN_ID = '00000000-0000-4000-8000-000000000001'
 
@@ -55,7 +69,10 @@ interface GameRow {
   referee_team_id: string
 }
 
-export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {}): Promise<SeedResult> {
+export async function seedExampleSeason(
+  db: TransactionalDb,
+  opts: { today?: string } = {},
+): Promise<SeedResult> {
   const today = opts.today ?? leagueToday()
   const rand = rng(20261208)
   const admin = (fn: string, args: Record<string, unknown>) =>
@@ -75,11 +92,16 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
     if (!names.includes(n)) names.push(n)
   }
   await admin('admin_add_players', { p_names: names })
-  const players = (await db.query<{ id: string; name: string }>(`select id, name from public.players order by name`)).rows
+  const players = (
+    await db.query<{ id: string; name: string }>(`select id, name from public.players order by name`)
+  ).rows
   const byName = new Map(players.map((p) => [p.name, p.id]))
   // 등번호
   for (const [i, n] of names.entries()) {
-    await db.query(`update public.players set jersey_number = $2 where id = $1`, [byName.get(n), String((i % 30) + 1)])
+    await db.query(`update public.players set jersey_number = $2 where id = $1`, [
+      byName.get(n),
+      String((i % 30) + 1),
+    ])
   }
 
   // 선수마다 로그인 계정(개발용). id는 선수 순번으로 고정
@@ -100,9 +122,10 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
     p_captain_ids: teamPlayers.map((tp) => tp[0]),
   })) as string
   const teams = (
-    await db.query<TeamRow>(`select id, slot, name, captain_player_id from public.teams where season_id = $1 order by slot`, [
-      seasonId,
-    ])
+    await db.query<TeamRow>(
+      `select id, slot, name, captain_player_id from public.teams where season_id = $1 order by slot`,
+      [seasonId],
+    )
   ).rows
   await admin('admin_save_draft', {
     p_season_id: seasonId,
@@ -110,8 +133,15 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
   })
 
   // 일정: 8회 지난 일정(격주), 오늘, 2주 뒤 플레이오프
-  const dates = [...Array.from({ length: 8 }, (_, k) => addDays(today, -14 * (8 - k))), today, addDays(today, 14)]
-  await admin('admin_create_schedules', { p_season_id: seasonId, p_items: buildSeasonSchedule(dates, 18, '마드비 체육관') })
+  const dates = [
+    ...Array.from({ length: 8 }, (_, k) => addDays(today, -14 * (8 - k))),
+    today,
+    addDays(today, 14),
+  ]
+  await admin('admin_create_schedules', {
+    p_season_id: seasonId,
+    p_items: buildSeasonSchedule(dates, 18, '마드비 체육관'),
+  })
   const schedules = (
     await db.query<{ id: string; seq: number; game_date: string; kind: string }>(
       `select id, seq, game_date::text, kind from public.schedules where season_id = $1 order by seq`,
@@ -173,7 +203,9 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
     await db.query(`select public.process_forfeits($1::date)`, [sc.game_date])
 
     for (const g of games) {
-      const status = (await db.query<{ status: string }>(`select status from public.games where id = $1`, [g.id])).rows[0]!
+      const status = (
+        await db.query<{ status: string }>(`select status from public.games where id = $1`, [g.id])
+      ).rows[0]!
       if (status.status === 'forfeit') continue
       const lineups = (
         await db.query<{ team_id: string; quarter: number; player_id: string }>(
@@ -185,18 +217,32 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
         [g.black_team_id, 0],
         [g.white_team_id, 0],
       ])
+      // 이벤트는 모아서 경기당 한 번에 넣는다
+      const batch: {
+        id: string
+        team_id: string
+        player_id: string
+        stat: StatType
+        quarter: number
+        seq: number
+      }[] = []
       const insertEvent = async (teamId: string, playerId: string, stat: StatType, quarter: number) => {
         deviceSeq++
-        await db.query(
-          `insert into public.stat_events (id, game_id, team_id, player_id, stat, delta, quarter, recorder_user_id, device_id, device_seq, created_at)
-           values ($1, $2, $3, $4, $5, 1, $6, $7, 'seed', $8, ($9::date + time '10:00') at time zone 'Asia/Seoul' + make_interval(secs => $10::int))`,
-          [crypto.randomUUID(), g.id, teamId, playerId, stat, quarter, SEED_ADMIN_ID, deviceSeq, sc.game_date, deviceSeq],
-        )
+        batch.push({
+          id: crypto.randomUUID(),
+          team_id: teamId,
+          player_id: playerId,
+          stat,
+          quarter,
+          seq: deviceSeq,
+        })
         score.set(teamId, score.get(teamId)! + statPoints(stat))
       }
       for (let q = 1; q <= g.quarters; q++) {
         for (const teamId of [g.black_team_id, g.white_team_id]) {
-          const onCourt = lineups.filter((l) => l.team_id === teamId && l.quarter === q).map((l) => l.player_id)
+          const onCourt = lineups
+            .filter((l) => l.team_id === teamId && l.quarter === q)
+            .map((l) => l.player_id)
           const n = 10 + Math.floor(rand() * 8)
           for (let k = 0; k < n; k++) {
             const stat = STAT_TYPES[Math.floor(rand() * STAT_TYPES.length)]!
@@ -230,6 +276,13 @@ export async function seedExampleSeason(db: PGlite, opts: { today?: string } = {
           await insertEvent(g.black_team_id, scorer(g.black_team_id), 'fg3', ot)
         }
       }
+      await db.query(
+        `insert into public.stat_events (id, game_id, team_id, player_id, stat, delta, quarter, recorder_user_id, device_id, device_seq, created_at)
+         select (x->>'id')::uuid, $1, (x->>'team_id')::uuid, (x->>'player_id')::uuid, x->>'stat', 1, (x->>'quarter')::smallint, $2,
+                'seed', (x->>'seq')::int, ($3::date + time '10:00') at time zone 'Asia/Seoul' + make_interval(secs => (x->>'seq')::int)
+         from jsonb_array_elements($4::jsonb) x`,
+        [g.id, SEED_ADMIN_ID, sc.game_date, JSON.stringify(batch)],
+      )
       await db.query(`update public.games set status = 'live', started_at = now() where id = $1`, [g.id])
       await admin('admin_finalize_game', { p_game_id: g.id })
     }

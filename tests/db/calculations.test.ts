@@ -67,14 +67,94 @@ it('팀 경기 결과: 승점 2배·무승부·몰수', async () => {
     [f.seasonId],
   )
   expect(rows.rows).toEqual([
-    { game_no: 1, side: 'black', result: 'W', points_for: 10, points_against: 6, league_points: 6, double_points: true, forfeited: false, opp_forfeited: false },
-    { game_no: 1, side: 'white', result: 'L', points_for: 6, points_against: 10, league_points: 0, double_points: false, forfeited: false, opp_forfeited: false },
-    { game_no: 2, side: 'black', result: 'D', points_for: 10, points_against: 10, league_points: 1, double_points: false, forfeited: false, opp_forfeited: false },
-    { game_no: 2, side: 'white', result: 'D', points_for: 10, points_against: 10, league_points: 1, double_points: false, forfeited: false, opp_forfeited: false },
-    { game_no: 3, side: 'black', result: 'W', points_for: 0, points_against: 0, league_points: 2, double_points: false, forfeited: false, opp_forfeited: true },
-    { game_no: 3, side: 'white', result: 'L', points_for: 0, points_against: 100, league_points: 0, double_points: false, forfeited: true, opp_forfeited: false },
-    { game_no: 4, side: 'black', result: 'L', points_for: 4, points_against: 7, league_points: 0, double_points: false, forfeited: false, opp_forfeited: false },
-    { game_no: 4, side: 'white', result: 'W', points_for: 7, points_against: 4, league_points: 2, double_points: false, forfeited: false, opp_forfeited: false },
+    {
+      game_no: 1,
+      side: 'black',
+      result: 'W',
+      points_for: 10,
+      points_against: 6,
+      league_points: 6,
+      double_points: true,
+      forfeited: false,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 1,
+      side: 'white',
+      result: 'L',
+      points_for: 6,
+      points_against: 10,
+      league_points: 0,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 2,
+      side: 'black',
+      result: 'D',
+      points_for: 10,
+      points_against: 10,
+      league_points: 1,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 2,
+      side: 'white',
+      result: 'D',
+      points_for: 10,
+      points_against: 10,
+      league_points: 1,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 3,
+      side: 'black',
+      result: 'W',
+      points_for: 0,
+      points_against: 0,
+      league_points: 2,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: true,
+    },
+    {
+      game_no: 3,
+      side: 'white',
+      result: 'L',
+      points_for: 0,
+      points_against: 100,
+      league_points: 0,
+      double_points: false,
+      forfeited: true,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 4,
+      side: 'black',
+      result: 'L',
+      points_for: 4,
+      points_against: 7,
+      league_points: 0,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: false,
+    },
+    {
+      game_no: 4,
+      side: 'white',
+      result: 'W',
+      points_for: 7,
+      points_against: 4,
+      league_points: 2,
+      double_points: false,
+      forfeited: false,
+      opp_forfeited: false,
+    },
   ])
 })
 
@@ -85,10 +165,54 @@ it('팀 순위: 승점 → 득실차', async () => {
     [f.seasonId],
   )
   expect(rows.rows).toEqual([
-    { slot: 'A', rank: 1, games_played: 2, wins: 1, draws: 0, losses: 1, points: 6, points_for: 14, points_against: 13, point_diff: 1 },
-    { slot: 'D', rank: 2, games_played: 2, wins: 1, draws: 1, losses: 0, points: 3, points_for: 17, points_against: 14, point_diff: 3 },
-    { slot: 'C', rank: 3, games_played: 2, wins: 1, draws: 1, losses: 0, points: 3, points_for: 10, points_against: 10, point_diff: 0 },
-    { slot: 'B', rank: 4, games_played: 2, wins: 0, draws: 0, losses: 2, points: 0, points_for: 6, points_against: 110, point_diff: -104 },
+    {
+      slot: 'A',
+      rank: 1,
+      games_played: 2,
+      wins: 1,
+      draws: 0,
+      losses: 1,
+      points: 6,
+      points_for: 14,
+      points_against: 13,
+      point_diff: 1,
+    },
+    {
+      slot: 'D',
+      rank: 2,
+      games_played: 2,
+      wins: 1,
+      draws: 1,
+      losses: 0,
+      points: 3,
+      points_for: 17,
+      points_against: 14,
+      point_diff: 3,
+    },
+    {
+      slot: 'C',
+      rank: 3,
+      games_played: 2,
+      wins: 1,
+      draws: 1,
+      losses: 0,
+      points: 3,
+      points_for: 10,
+      points_against: 10,
+      point_diff: 0,
+    },
+    {
+      slot: 'B',
+      rank: 4,
+      games_played: 2,
+      wins: 0,
+      draws: 0,
+      losses: 2,
+      points: 0,
+      points_for: 6,
+      points_against: 110,
+      point_diff: -104,
+    },
   ])
 })
 
@@ -107,14 +231,24 @@ it('개인 평균: 소속 팀 경기 수 기준, 몰수 상대 경기 제외, �
   // C 1번: 10점 / 1경기 (몰수 상대 경기 제외)
   expect(await q(f.teams.C.players[0]!)).toMatchObject({ games: 1, points: 10, points_avg: '10.00' })
   // B 1번: 6점 / 2경기 (몰수당한 자기 경기는 기록 0으로 포함 — ASSUMPTION D-012)
-  expect(await q(f.teams.B.players[0]!)).toMatchObject({ games: 2, points: 6, points_avg: '3.00', fg3_avg: '1.00' })
+  expect(await q(f.teams.B.players[0]!)).toMatchObject({
+    games: 2,
+    points: 6,
+    points_avg: '3.00',
+    fg3_avg: '1.00',
+  })
   // D 2번: 7점 / 2경기
   expect(await q(f.teams.D.players[1]!)).toMatchObject({ games: 2, points: 7, points_avg: '3.50' })
 })
 
 it('몰수 처리 값은 설정에서 바꿀 수 있다', async () => {
   const admin = as(f.db, f.adminId)
-  await admin.rpc('admin_update_forfeit_settings', { p_season_id: f.seasonId, p_points: 0, p_score: 20, p_conceded: 50 })
+  await admin.rpc('admin_update_forfeit_settings', {
+    p_season_id: f.seasonId,
+    p_points: 0,
+    p_score: 20,
+    p_conceded: 50,
+  })
   const b = (
     await f.db.query<{ points_for: number; points_against: number }>(
       `select points_for, points_against from public.standings where season_id = $1 and slot = 'B'`,
@@ -122,19 +256,35 @@ it('몰수 처리 값은 설정에서 바꿀 수 있다', async () => {
     )
   ).rows[0]
   expect(b).toEqual({ points_for: 26, points_against: 60 })
-  await admin.rpc('admin_update_forfeit_settings', { p_season_id: f.seasonId, p_points: 0, p_score: 0, p_conceded: 100 })
+  await admin.rpc('admin_update_forfeit_settings', {
+    p_season_id: f.seasonId,
+    p_points: 0,
+    p_score: 0,
+    p_conceded: 100,
+  })
 })
 
 it('경기 점수 뷰와 TS 합계 계산이 같다', async () => {
   const { computeTotals, teamLine } = await import('@/domain/stats')
   const events = (
-    await f.db.query<{ id: string; team_id: string; player_id: string; stat: 'fg2'; delta: number; quarter: number }>(
-      `select id, team_id, player_id, stat, delta, quarter from public.stat_events where game_id = $1`,
-      [g[1]!.id],
-    )
+    await f.db.query<{
+      id: string
+      team_id: string
+      player_id: string
+      stat: 'fg2'
+      delta: number
+      quarter: number
+    }>(`select id, team_id, player_id, stat, delta, quarter from public.stat_events where game_id = $1`, [
+      g[1]!.id,
+    ])
   ).rows
   const t = computeTotals(events)
-  const s = (await f.db.query<{ black_score: number; white_score: number }>(`select * from public.game_scores where game_id = $1`, [g[1]!.id])).rows[0]!
+  const s = (
+    await f.db.query<{ black_score: number; white_score: number }>(
+      `select * from public.game_scores where game_id = $1`,
+      [g[1]!.id],
+    )
+  ).rows[0]!
   expect(teamLine(t, g[1]!.black_team_id).points).toBe(s.black_score)
   expect(teamLine(t, g[1]!.white_team_id).points).toBe(s.white_score)
 })

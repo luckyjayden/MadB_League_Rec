@@ -13,7 +13,23 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': [
+        'warn',
+        {
+          allowConstantExport: true,
+          // 컨텍스트 훅과 작은 표시용 헬퍼는 컴포넌트 파일에 함께 둔다
+          allowExportNames: [
+            'useAuth',
+            'useBackend',
+            'cx',
+            'sideLabel',
+            'teamName',
+            'gameKindLabel',
+            'routes',
+            'createAppRouter',
+          ],
+        },
+      ],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },

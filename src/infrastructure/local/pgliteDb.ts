@@ -1,9 +1,8 @@
-import type { PGlite } from '@electric-sql/pglite'
 import { SUPABASE_SHIM_SQL } from './supabaseShim'
 import { MIGRATIONS } from './migrations'
 
 /** PGlite에 Supabase 흉내 스키마와 실제 마이그레이션을 적용한다. */
-export async function applySchema(db: PGlite): Promise<void> {
+export async function applySchema(db: Queryable): Promise<void> {
   await db.exec(SUPABASE_SHIM_SQL)
   for (const m of MIGRATIONS) {
     try {
@@ -34,7 +33,11 @@ export interface TransactionalDb extends Queryable {
  * PostgREST처럼 요청 하나를 트랜잭션 하나로 실행하고, 그 안에서만 역할과 JWT sub를 설정한다(set local).
  * 함수가 예외를 던지면 트랜잭션 전체가 롤백된다. 여러 탭이 같은 DB를 써도 설정이 섞이지 않는다.
  */
-export async function withActor<T>(db: TransactionalDb, actor: Actor, fn: (tx: Queryable) => Promise<T>): Promise<T> {
+export async function withActor<T>(
+  db: TransactionalDb,
+  actor: Actor,
+  fn: (tx: Queryable) => Promise<T>,
+): Promise<T> {
   if (actor.userId !== null && !UUID_RE.test(actor.userId)) throw new Error('잘못된 사용자 ID')
   const role = actor.userId ? 'authenticated' : 'anon'
   return db.transaction(async (tx) => {
@@ -53,7 +56,11 @@ function toParam(v: unknown): unknown {
 }
 
 /** select public.fn(p_a => $1, ...) — PostgREST rpc와 같은 이름 기반 인자 호출 */
-export async function callRpc<T = unknown>(db: Queryable, fn: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function callRpc<T = unknown>(
+  db: Queryable,
+  fn: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
   if (!IDENT_RE.test(fn)) throw new Error(`잘못된 함수 이름: ${fn}`)
   const keys = Object.keys(args).filter((k) => args[k] !== undefined)
   for (const k of keys) if (!IDENT_RE.test(k)) throw new Error(`잘못된 인자 이름: ${k}`)

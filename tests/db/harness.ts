@@ -27,7 +27,8 @@ export async function createUser(
     JSON.stringify({ name: opts.name ?? `사용자${counter}` }),
   ])
   if (opts.admin) await db.query(`update public.profiles set is_admin = true where id = $1`, [id])
-  if (opts.playerId) await db.query(`update public.profiles set player_id = $2 where id = $1`, [id, opts.playerId])
+  if (opts.playerId)
+    await db.query(`update public.profiles set player_id = $2 where id = $1`, [id, opts.playerId])
   return id
 }
 

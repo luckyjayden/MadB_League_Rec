@@ -29,20 +29,35 @@ describe('방문자(비로그인)', () => {
 
   it('직접 쓰기와 쓰기 RPC는 모두 거부된다', async () => {
     const anon = as(f.db, null)
-    await expect(anon.query(`insert into public.players (name) values ('침입자')`)).rejects.toThrow(/permission denied/)
-    await expect(anon.query(`update public.games set status = 'finalized'`)).rejects.toThrow(/permission denied/)
+    await expect(anon.query(`insert into public.players (name) values ('침입자')`)).rejects.toThrow(
+      /permission denied/,
+    )
+    await expect(anon.query(`update public.games set status = 'finalized'`)).rejects.toThrow(
+      /permission denied/,
+    )
     await expect(anon.query(`delete from public.stat_events`)).rejects.toThrow(/permission denied/)
     await expect(anon.rpc('admin_add_players', { p_names: ['x'] })).rejects.toThrow(/FORBIDDEN/)
     await expect(
-      anon.rpc('save_submission', { p_schedule_id: f.schedules[0]!.id, p_team_id: f.teams.A.id, p_payload: {}, p_submit: false }),
+      anon.rpc('save_submission', {
+        p_schedule_id: f.schedules[0]!.id,
+        p_team_id: f.teams.A.id,
+        p_payload: {},
+        p_submit: false,
+      }),
     ).rejects.toThrow(/FORBIDDEN/)
     await expect(anon.rpc('apply_stat_events', { p_events: [] })).rejects.toThrow(/FORBIDDEN/)
-    await expect(anon.rpc('claim_side', { p_game_id: (await f.games(1))[0]!.id, p_side: 'black' })).rejects.toThrow(/FORBIDDEN/)
+    await expect(
+      anon.rpc('claim_side', { p_game_id: (await f.games(1))[0]!.id, p_side: 'black' }),
+    ).rejects.toThrow(/FORBIDDEN/)
   })
 
   it('내부 함수(예약 몰수 처리 등)는 직접 호출할 수 없다', async () => {
-    await expect(as(f.db, null).query(`select public.process_forfeits()`)).rejects.toThrow(/permission denied/)
-    await expect(as(f.db, f.teams.A.captainUser).query(`select public.process_forfeits()`)).rejects.toThrow(/permission denied/)
+    await expect(as(f.db, null).query(`select public.process_forfeits()`)).rejects.toThrow(
+      /permission denied/,
+    )
+    await expect(as(f.db, f.teams.A.captainUser).query(`select public.process_forfeits()`)).rejects.toThrow(
+      /permission denied/,
+    )
   })
 })
 
@@ -82,7 +97,10 @@ describe('주장 제출서', () => {
     const games = await f.games(1)
     const team = f.teams[slot]
     const mine = games.filter((g) => g.black_team_id === team.id || g.white_team_id === team.id)
-    const rot = buildDayRotation(team.players, mine.map((g) => ({ quarters: g.quarters })))
+    const rot = buildDayRotation(
+      team.players,
+      mine.map((g) => ({ quarters: g.quarters })),
+    )
     const rec = games.find((g) => g.record_team_id === team.id)!
     const ref = games.find((g) => g.referee_team_id === team.id)!
     return {
@@ -99,7 +117,9 @@ describe('주장 제출서', () => {
             { game_id: rec.id, player_id: team.players[2], role: 'scoresheet' },
           ]
         : [],
-      referee_assignments: complete ? [3, 4, 5].map((i) => ({ game_id: ref.id, player_id: team.players[i] })) : [],
+      referee_assignments: complete
+        ? [3, 4, 5].map((i) => ({ game_id: ref.id, player_id: team.players[i] }))
+        : [],
     }
   }
   const save = async (user: string, slot: 'A' | 'B' | 'C' | 'D', submit = true, complete = true) =>
@@ -119,7 +139,10 @@ describe('주장 제출서', () => {
     await setNow(f.db, '2027-03-08T00:00:00+09:00')
     await save(f.teams.A.captainUser, 'A', false, false)
     await save(f.teams.A.captainUser, 'A')
-    const s = await f.db.query<{ status: string }>(`select status from public.submissions where team_id = $1`, [f.teams.A.id])
+    const s = await f.db.query<{ status: string }>(
+      `select status from public.submissions where team_id = $1`,
+      [f.teams.A.id],
+    )
     expect(s.rows[0]!.status).toBe('submitted')
   })
 
@@ -140,7 +163,10 @@ describe('주장 제출서', () => {
     p.attendees = p.attendees.slice(0, 8)
     await expect(
       as(f.db, f.teams.C.captainUser).rpc('save_submission', {
-        p_schedule_id: f.schedules[0]!.id, p_team_id: f.teams.C.id, p_payload: p, p_submit: false,
+        p_schedule_id: f.schedules[0]!.id,
+        p_team_id: f.teams.C.id,
+        p_payload: p,
+        p_submit: false,
       }),
     ).rejects.toThrow(/참석자/)
     const q = await payloadFor('C')
@@ -148,7 +174,10 @@ describe('주장 제출서', () => {
     q.record_assignments[0]!.game_id = notMine.id
     await expect(
       as(f.db, f.teams.C.captainUser).rpc('save_submission', {
-        p_schedule_id: f.schedules[0]!.id, p_team_id: f.teams.C.id, p_payload: q, p_submit: false,
+        p_schedule_id: f.schedules[0]!.id,
+        p_team_id: f.teams.C.id,
+        p_payload: q,
+        p_submit: false,
       }),
     ).rejects.toThrow(/기록 담당/)
   })
@@ -156,15 +185,24 @@ describe('주장 제출서', () => {
   it('마감(목 24:00) 후 주장은 수정할 수 없고, 관리자가 그 일정을 열면 가능하다', async () => {
     await setNow(f.db, '2027-03-12T00:00:00+09:00')
     await expect(save(f.teams.A.captainUser, 'A')).rejects.toThrow(/SUBMISSION_LOCKED/)
-    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', { p_schedule_id: f.schedules[0]!.id, p_unlocked: true })
+    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', {
+      p_schedule_id: f.schedules[0]!.id,
+      p_unlocked: true,
+    })
     await save(f.teams.A.captainUser, 'A')
     // 다른 일정은 여전히 잠김 (2번째 일정은 작성 기간 전)
     await expect(
       as(f.db, f.teams.A.captainUser).rpc('save_submission', {
-        p_schedule_id: f.schedules[1]!.id, p_team_id: f.teams.A.id, p_payload: { attendees: [] }, p_submit: false,
+        p_schedule_id: f.schedules[1]!.id,
+        p_team_id: f.teams.A.id,
+        p_payload: { attendees: [] },
+        p_submit: false,
       }),
     ).rejects.toThrow(/SUBMISSION_LOCKED/)
-    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', { p_schedule_id: f.schedules[0]!.id, p_unlocked: false })
+    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', {
+      p_schedule_id: f.schedules[0]!.id,
+      p_unlocked: false,
+    })
     await expect(save(f.teams.A.captainUser, 'A')).rejects.toThrow(/SUBMISSION_LOCKED/)
   })
 
@@ -193,13 +231,18 @@ describe('주장 제출서', () => {
     // 1경기 A vs B: B 몰수 / 2경기 C vs D: C 몰수 / 3경기 C vs B: 둘 다 몰수 / 4경기 A vs D: 정상
     expect(n.rows[0]!.n).toBe(3)
     expect(games.map((g) => g.status)).toEqual(['forfeit', 'forfeit', 'forfeit', 'scheduled'])
-    const both = await f.db.query(`select black_forfeit, white_forfeit from public.games where id = $1`, [games[2]!.id])
+    const both = await f.db.query(`select black_forfeit, white_forfeit from public.games where id = $1`, [
+      games[2]!.id,
+    ])
     expect(both.rows[0]).toEqual({ black_forfeit: true, white_forfeit: true })
   })
 
   it('시즌이 끝나면 주장 권한도 끝난다', async () => {
     await f.db.query(`update public.seasons set status = 'completed' where id = $1`, [f.seasonId])
-    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', { p_schedule_id: f.schedules[0]!.id, p_unlocked: true })
+    await as(f.db, f.adminId).rpc('admin_set_schedule_unlock', {
+      p_schedule_id: f.schedules[0]!.id,
+      p_unlocked: true,
+    })
     await expect(save(f.teams.A.captainUser, 'A')).rejects.toThrow(/FORBIDDEN/)
     await f.db.query(`update public.seasons set status = 'active' where id = $1`, [f.seasonId])
   })

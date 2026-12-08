@@ -1,6 +1,12 @@
 import { computeTotals, findLastUndoable, playerLine, teamFouls, teamLine, type StatEventLike } from './stats'
 import { availableQuarters, quarterLabel, tieResolution } from './quarters'
-import { formatDeadline, leagueToday, submissionDeadlineAt, submissionOpensAt, submissionWindowState } from './deadline'
+import {
+  formatDeadline,
+  leagueToday,
+  submissionDeadlineAt,
+  submissionOpensAt,
+  submissionWindowState,
+} from './deadline'
 
 const ev = (id: string, p: Partial<StatEventLike>): StatEventLike => ({
   id,

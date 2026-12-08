@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { ROUND_TEMPLATE, buildSeasonSchedule, requiredScheduleCount, isSaturday, TEAM_SLOTS } from './schedule'
+import {
+  ROUND_TEMPLATE,
+  buildSeasonSchedule,
+  requiredScheduleCount,
+  isSaturday,
+  TEAM_SLOTS,
+} from './schedule'
 
 /** 정의서 표를 직접 읽어 템플릿과 대조한다 */
 function parseDefinitionTemplate() {
@@ -22,9 +28,10 @@ describe('라운드 대진 템플릿', () => {
   it('정의서 표와 정확히 일치한다', () => {
     for (const row of parseDefinitionTemplate()) {
       for (let r = 0; r < 3; r++) {
-        expect(ROUND_TEMPLATE[r]![row.day - 1]![row.game - 1], `${r + 1}R ${row.day}일차 ${row.game}경기`).toEqual(
-          row.rounds[r],
-        )
+        expect(
+          ROUND_TEMPLATE[r]![row.day - 1]![row.game - 1],
+          `${r + 1}R ${row.day}일차 ${row.game}경기`,
+        ).toEqual(row.rounds[r])
       }
     }
   })
@@ -60,8 +67,16 @@ describe('라운드 대진 템플릿', () => {
 
 describe('시즌 일정 생성', () => {
   const dates = [
-    '2026-07-11', '2026-07-25', '2026-08-08', '2026-08-22', '2026-09-05', '2026-09-19',
-    '2026-10-17', '2026-10-31', '2026-11-14', '2026-11-28',
+    '2026-07-11',
+    '2026-07-25',
+    '2026-08-08',
+    '2026-08-22',
+    '2026-09-05',
+    '2026-09-19',
+    '2026-10-17',
+    '2026-10-31',
+    '2026-11-14',
+    '2026-11-28',
   ]
 
   it('필요한 일정 수는 팀당 경기 수 ÷ 2 + 플레이오프 1회', () => {
@@ -74,7 +89,10 @@ describe('시즌 일정 생성', () => {
     expect(items.map((i) => i.game_date)).toEqual(dates)
     expect(items.flatMap((i) => i.games)).toHaveLength(39)
     for (const t of TEAM_SLOTS) {
-      const n = items.filter((i) => i.kind === 'regular').flatMap((i) => i.games).filter((gm) => gm.black === t || gm.white === t)
+      const n = items
+        .filter((i) => i.kind === 'regular')
+        .flatMap((i) => i.games)
+        .filter((gm) => gm.black === t || gm.white === t)
       expect(n).toHaveLength(18)
     }
     expect(items[3]).toMatchObject({ round: 2, day_index: 1 })

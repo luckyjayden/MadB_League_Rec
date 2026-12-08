@@ -99,7 +99,10 @@ export function teamFouls(totals: GameTotals, teamId: string | null | undefined,
  * 실행 취소 대상: 내가 입력한 이벤트 중 아직 취소되지 않은 마지막 일반 입력.
  * `events`는 입력 순서대로 정렬되어 있어야 한다.
  */
-export function findLastUndoable<T extends StatEventLike>(events: readonly T[], predicate: (e: T) => boolean): T | null {
+export function findLastUndoable<T extends StatEventLike>(
+  events: readonly T[],
+  predicate: (e: T) => boolean,
+): T | null {
   const undone = new Set<string>()
   for (const e of events) if (e.undo_of) undone.add(e.undo_of)
   for (let i = events.length - 1; i >= 0; i--) {

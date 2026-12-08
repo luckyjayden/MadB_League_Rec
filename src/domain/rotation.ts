@@ -22,7 +22,10 @@ export interface GameRotation {
   quarterLineups: string[][]
 }
 
-export function buildDayRotation(baseEntries: readonly string[], games: readonly GameRotationInput[]): GameRotation[] {
+export function buildDayRotation(
+  baseEntries: readonly string[],
+  games: readonly GameRotationInput[],
+): GameRotation[] {
   if (new Set(baseEntries).size !== baseEntries.length) throw new Error('엔트리에 같은 선수가 두 번 있습니다')
   const n = baseEntries.length
   let pointer = 0

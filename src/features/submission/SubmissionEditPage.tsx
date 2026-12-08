@@ -1,0 +1,626 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useAuth } from '@/app/AuthContext'
+import { useDraftPicks, usePlayers, useRpc, useScheduleDetail, useSeasonBundle } from '@/application/queries'
+import type { Player } from '@/application/types'
+import { formatDeadline, formatKoreanDate, submissionWindowState } from '@/domain/deadline'
+import { errorMessage } from '@/infrastructure/errors'
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  ErrorState,
+  Forbidden,
+  InlineAlert,
+  LoadingBlock,
+  PageTitle,
+  SelectField,
+  cx,
+} from '@/components/ui'
+import { DoubleBadge, gameKindLabel, teamName } from '@/components/game'
+import {
+  deriveGames,
+  formFromDetail,
+  playingGames,
+  reorderEntries,
+  setLineupOverride,
+  toPayload,
+  toggleAttendee,
+  toggleEntry,
+  toggleExcluded,
+  validateForSubmit,
+  type SubmissionForm,
+} from './submissionForm'
+
+export function SubmissionEditPage() {
+  const { scheduleId } = useParams()
+  const [params] = useSearchParams()
+  const teamId = params.get('team')
+  const { isAdmin, profile } = useAuth()
+  const detail = useScheduleDetail(scheduleId)
+  const bundle = useSeasonBundle(detail.data?.schedule.season_id)
+  const draft = useDraftPicks(detail.data?.schedule.season_id)
+  const players = usePlayers()
+
+  if (detail.isLoading || bundle.isLoading || draft.isLoading || players.isLoading) return <LoadingBlock />
+  if (detail.error || !detail.data) return <ErrorState error={detail.error} />
+  if (!bundle.data || !teamId) return <ErrorState error="팀을 찾을 수 없습니다" />
+  const team = bundle.data.teamById.get(teamId)
+  if (!team) return <ErrorState error="팀을 찾을 수 없습니다" />
+  const isCaptain =
+    team.captain_player_id &&
+    team.captain_player_id === profile?.player_id &&
+    bundle.data.season.status === 'active'
+  if (!isAdmin && !isCaptain) return <Forbidden message="자기 팀의 제출서만 작성할 수 있습니다." />
+
+  return (
+    <SubmissionEditor
+      key={`${scheduleId}:${teamId}:${detail.dataUpdatedAt}`}
+      teamId={teamId}
+      teamName={team.name}
+      isAdmin={isAdmin}
+      detail={detail.data}
+      teams={bundle.data.teamById}
+      roster={(draft.data ?? []).filter((d) => d.team_id === teamId).map((d) => d.player_id)}
+      playerById={new Map((players.data ?? []).map((p) => [p.id, p]))}
+    />
+  )
+}
+
+function SubmissionEditor({
+  teamId,
+  teamName: myTeamName,
+  isAdmin,
+  detail,
+  teams,
+  roster,
+  playerById,
+}: {
+  teamId: string
+  teamName: string
+  isAdmin: boolean
+  detail: NonNullable<ReturnType<typeof useScheduleDetail>['data']>
+  teams: Map<string, { name: string }>
+  roster: string[]
+  playerById: Map<string, Player>
+}) {
+  const [form, setForm] = useState<SubmissionForm>(() => formFromDetail(detail, teamId))
+  const [editing, setEditing] = useState<{ gameId: string; quarter: number } | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const save = useRpc<{ p_schedule_id: string; p_team_id: string; p_payload: unknown; p_submit: boolean }>(
+    'save_submission',
+  )
+
+  const schedule = detail.schedule
+  const myGames = useMemo(() => playingGames(detail.games, teamId), [detail.games, teamId])
+  const duty = useMemo(
+    () => ({
+      recordGame: detail.games.find((g) => g.record_team_id === teamId),
+      refereeGame: detail.games.find((g) => g.referee_team_id === teamId),
+    }),
+    [detail.games, teamId],
+  )
+  const derived = useMemo(() => deriveGames(form, myGames), [form, myGames])
+  const issues = useMemo(() => validateForSubmit(form, myGames, duty), [form, myGames, duty])
+  const sub = detail.submissions.find((s) => s.team_id === teamId)
+  const window = submissionWindowState(schedule.game_date)
+  const locked = !isAdmin && !(window === 'open' || schedule.edit_unlocked)
+  const started = myGames.some((g) => g.status !== 'scheduled')
+  const name = (id: string) => playerById.get(id)?.name ?? '선수'
+  const attendeesSorted = roster.filter((p) => form.attendees.includes(p))
+  const benchAttendees = attendeesSorted.filter((p) => !form.baseEntries.includes(p))
+
+  useEffect(() => {
+    if (!saved) return
+    const t = setTimeout(() => setSaved(null), 4000)
+    return () => clearTimeout(t)
+  }, [saved])
+
+  const submit = (submitFinal: boolean) => {
+    setSaved(null)
+    save.mutate(
+      {
+        p_schedule_id: schedule.id,
+        p_team_id: teamId,
+        p_payload: toPayload(form, myGames, duty),
+        p_submit: submitFinal,
+      },
+      {
+        onSuccess: () =>
+          setSaved(submitFinal || sub?.status === 'submitted' ? '제출했습니다.' : '임시 저장했습니다.'),
+      },
+    )
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return
+    const from = form.baseEntries.indexOf(String(e.active.id))
+    const to = form.baseEntries.indexOf(String(e.over.id))
+    if (from >= 0 && to >= 0) setForm((f) => reorderEntries(f, from, to))
+  }
+
+  return (
+    <div className="flex flex-col gap-4 pb-28">
+      <div>
+        <Link to="/submit" className="text-sm text-brand-700">
+          ← 제출서 목록
+        </Link>
+        <PageTitle
+          sub={`${schedule.kind === 'playoff' ? '플레이오프' : `${schedule.round}라운드 ${schedule.day_index}일차`} · 마감 ${formatDeadline(new Date(schedule.submission_deadline_at))}`}
+        >
+          {myTeamName}팀 제출서 · {formatKoreanDate(schedule.game_date)}
+        </PageTitle>
+        <div className="flex flex-wrap gap-2">
+          {sub?.status === 'submitted' ? (
+            <Badge tone="green">제출 완료</Badge>
+          ) : sub ? (
+            <Badge tone="yellow">임시 저장</Badge>
+          ) : (
+            <Badge>미제출</Badge>
+          )}
+          {window === 'closed' &&
+            (schedule.edit_unlocked ? (
+              <Badge tone="yellow">마감 후 수정 허용</Badge>
+            ) : (
+              <Badge tone="red">마감</Badge>
+            ))}
+          {window === 'not_open' && <Badge>작성 기간 전</Badge>}
+          {isAdmin && <Badge tone="blue">관리자 대리 작성</Badge>}
+        </div>
+      </div>
+
+      {locked && (
+        <InlineAlert tone="warn">
+          {window === 'not_open'
+            ? '아직 작성 기간이 아닙니다(경기 5일 전 월요일부터).'
+            : '마감되었습니다. 수정이 필요하면 관리자에게 이 일정의 수정 권한을 요청하세요.'}
+        </InlineAlert>
+      )}
+      {started && (
+        <InlineAlert tone="warn">
+          이미 시작한 경기가 있어 {isAdmin ? '관리자만' : ''} 수정할 수 있습니다.
+        </InlineAlert>
+      )}
+
+      <fieldset disabled={locked || (started && !isAdmin)} className="flex flex-col gap-4">
+        {/* 1. 참석자 */}
+        <Card title={`1. 참석자 (${form.attendees.length}명)`}>
+          <p className="mb-2 text-sm text-slate-500">당일 참석하는 팀원 전체를 고르세요.</p>
+          <div className="flex flex-wrap gap-2">
+            {roster.map((p) => {
+              const on = form.attendees.includes(p)
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setForm((f) => toggleAttendee(f, p))}
+                  className={cx(
+                    'min-h-11 rounded-full px-4 text-sm font-semibold ring-1',
+                    on ? 'bg-brand-700 text-white ring-brand-800' : 'bg-white ring-slate-300',
+                  )}
+                >
+                  {on && '✓ '}
+                  {name(p)}
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+
+        {/* 2. 엔트리 */}
+        <Card title={`2. 엔트리 순서 (${form.baseEntries.length}명)`}>
+          <p className="mb-2 text-sm text-slate-500">
+            참석자 중 경기를 뛰는 선수를 1번부터 넣으세요. 끌어서 순서를 바꿉니다. 참석했지만 뛰지 않는 사람은
+            넣지 않습니다.
+          </p>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={form.baseEntries} strategy={verticalListSortingStrategy}>
+              <ol className="flex flex-col gap-1.5">
+                {form.baseEntries.map((p, i) => (
+                  <SortableEntry
+                    key={p}
+                    id={p}
+                    index={i}
+                    label={name(p)}
+                    onRemove={() => setForm((f) => toggleEntry(f, p))}
+                    onMove={(dir) =>
+                      setForm((f) =>
+                        reorderEntries(f, i, Math.max(0, Math.min(f.baseEntries.length - 1, i + dir))),
+                      )
+                    }
+                  />
+                ))}
+              </ol>
+            </SortableContext>
+          </DndContext>
+          {benchAttendees.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1 text-xs font-bold text-slate-500">엔트리에 넣기</p>
+              <div className="flex flex-wrap gap-2">
+                {benchAttendees.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setForm((f) => toggleEntry(f, p))}
+                    className="min-h-11 rounded-full bg-slate-100 px-4 text-sm font-semibold hover:bg-slate-200"
+                  >
+                    + {name(p)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* 3. 경기별 */}
+        {derived.map((d) => {
+          const opponent = d.game.black_team_id === teamId ? d.game.white_team_id : d.game.black_team_id
+          return (
+            <Card
+              key={d.game.id}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  3. {gameKindLabel(d.game)} ({d.game.quarters}쿼터) vs {teamName(teams as never, opponent)}
+                  <span className="text-sm font-normal text-slate-500">엔트리 {d.entries.length}명</span>
+                  {d.doublePoints && <DoubleBadge />}
+                </span>
+              }
+            >
+              {form.baseEntries.length > 0 && (
+                <>
+                  <p className="mb-1 text-xs font-bold text-slate-500">이 경기에서 빠지는 선수 (지각·조퇴)</p>
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {form.baseEntries.map((p) => {
+                      const out = (form.excluded[d.game.id] ?? []).includes(p)
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={out}
+                          onClick={() => setForm((f) => toggleExcluded(f, d.game.id, p))}
+                          className={cx(
+                            'min-h-9 rounded-full px-3 text-xs font-semibold ring-1',
+                            out
+                              ? 'bg-red-100 text-red-800 ring-red-300 line-through'
+                              : 'bg-white ring-slate-300',
+                          )}
+                        >
+                          {name(p)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+              <table className="w-full text-sm">
+                <caption className="sr-only">쿼터별 출전 명단</caption>
+                <tbody>
+                  {d.lineups.map((ids, qi) => (
+                    <tr key={qi} className="border-b last:border-0">
+                      <th scope="row" className="w-14 py-2 text-left text-xs text-slate-500">
+                        {qi + 1}쿼터
+                      </th>
+                      <td className="py-2">
+                        {ids.length ? (
+                          ids.map((p) => `${d.entries.indexOf(p) + 1}.${name(p)}`).join(', ')
+                        ) : (
+                          <span className="text-slate-400">엔트리를 먼저 정하세요</span>
+                        )}
+                        {d.edited[qi] && (
+                          <Badge tone="yellow" className="ml-1">
+                            수정됨
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="w-16 text-right">
+                        {d.entries.length > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditing({ gameId: d.game.id, quarter: qi + 1 })}
+                          >
+                            수정
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-slate-400">
+                두 번째 경기는 첫 경기 마지막 쿼터의 다음 번호부터 이어집니다. 연장 출전은 기록지에서
+                고릅니다.
+              </p>
+            </Card>
+          )
+        })}
+
+        {/* 4. 담당 */}
+        {(duty.recordGame || duty.refereeGame) && (
+          <Card title="4. 기록·심판 담당">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {duty.recordGame && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-bold">
+                    기록 담당 · {gameKindLabel(duty.recordGame)} (
+                    {teamName(teams as never, duty.recordGame.black_team_id)} vs{' '}
+                    {teamName(teams as never, duty.recordGame.white_team_id)})
+                  </p>
+                  <PersonSelect
+                    label="전광판 1명"
+                    value={form.scoreboard}
+                    options={attendeesSorted}
+                    name={name}
+                    onChange={(v) => setForm((f) => ({ ...f, scoreboard: v }))}
+                  />
+                  {[0, 1].map((i) => (
+                    <PersonSelect
+                      key={i}
+                      label={`기록지 ${i + 1}`}
+                      value={form.scoresheets[i] ?? null}
+                      options={attendeesSorted}
+                      name={name}
+                      onChange={(v) =>
+                        setForm((f) => ({
+                          ...f,
+                          scoresheets: f.scoresheets.map((x, j) => (j === i ? v : x)),
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+              {duty.refereeGame && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-bold">
+                    심판 담당 · {gameKindLabel(duty.refereeGame)} (
+                    {teamName(teams as never, duty.refereeGame.black_team_id)} vs{' '}
+                    {teamName(teams as never, duty.refereeGame.white_team_id)})
+                  </p>
+                  {[0, 1, 2].map((i) => (
+                    <PersonSelect
+                      key={i}
+                      label={`심판 ${i + 1}`}
+                      value={form.referees[i] ?? null}
+                      options={attendeesSorted}
+                      name={name}
+                      onChange={(v) =>
+                        setForm((f) => ({ ...f, referees: f.referees.map((x, j) => (j === i ? v : x)) }))
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
+      </fieldset>
+
+      {/* 하단 고정 저장 바 */}
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex-1 text-sm">
+            {save.error ? (
+              <span className="text-red-700">{errorMessage(save.error)}</span>
+            ) : saved ? (
+              <span className="text-brand-700">{saved}</span>
+            ) : issues.length ? (
+              <span className="text-slate-600">
+                제출 전 확인: {issues[0]}
+                {issues.length > 1 ? ` 외 ${issues.length - 1}건` : ''}
+              </span>
+            ) : (
+              <span className="text-brand-700">제출할 준비가 되었습니다.</span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {sub?.status !== 'submitted' && (
+              <Button
+                variant="secondary"
+                disabled={locked}
+                loading={save.isPending}
+                onClick={() => submit(false)}
+              >
+                임시 저장
+              </Button>
+            )}
+            <Button
+              disabled={locked || issues.length > 0}
+              loading={save.isPending}
+              onClick={() => submit(true)}
+            >
+              {sub?.status === 'submitted' ? '수정 제출' : '제출'}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {editing && (
+        <QuarterEditDialog
+          entries={derived.find((d) => d.game.id === editing.gameId)?.entries ?? []}
+          current={derived.find((d) => d.game.id === editing.gameId)?.lineups[editing.quarter - 1] ?? []}
+          edited={!!form.overrides[`${editing.gameId}:${editing.quarter}`]}
+          quarter={editing.quarter}
+          name={name}
+          onClose={() => setEditing(null)}
+          onSave={(ids) => {
+            setForm((f) => setLineupOverride(f, editing.gameId, editing.quarter, ids))
+            setEditing(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function SortableEntry({
+  id,
+  index,
+  label,
+  onRemove,
+  onMove,
+}: {
+  id: string
+  index: number
+  label: string
+  onRemove: () => void
+  onMove: (dir: -1 | 1) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cx(
+        'flex min-h-12 items-center gap-2 rounded-xl bg-white px-2 ring-1 ring-slate-200',
+        isDragging && 'z-10 shadow-lg ring-brand-500',
+      )}
+    >
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        aria-label={`${label} 순서 끌기`}
+        className="grid h-11 w-9 cursor-grab touch-none place-items-center text-slate-400"
+      >
+        ⠿
+      </button>
+      <span className="w-7 text-center font-black text-brand-700">{index + 1}</span>
+      <span className="flex-1 font-semibold">{label}</span>
+      <button
+        type="button"
+        onClick={() => onMove(-1)}
+        aria-label={`${label} 위로`}
+        className="h-11 w-9 rounded-lg text-slate-500 hover:bg-slate-100"
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        onClick={() => onMove(1)}
+        aria-label={`${label} 아래로`}
+        className="h-11 w-9 rounded-lg text-slate-500 hover:bg-slate-100"
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`${label} 엔트리에서 빼기`}
+        className="h-11 w-9 rounded-lg text-red-600 hover:bg-red-50"
+      >
+        ✕
+      </button>
+    </li>
+  )
+}
+
+function PersonSelect({
+  label,
+  value,
+  options,
+  name,
+  onChange,
+}: {
+  label: string
+  value: string | null
+  options: string[]
+  name: (id: string) => string
+  onChange: (v: string | null) => void
+}) {
+  return (
+    <SelectField label={label} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">선택 안 함</option>
+      {options.map((p) => (
+        <option key={p} value={p}>
+          {name(p)}
+        </option>
+      ))}
+    </SelectField>
+  )
+}
+
+function QuarterEditDialog({
+  entries,
+  current,
+  edited,
+  quarter,
+  name,
+  onClose,
+  onSave,
+}: {
+  entries: string[]
+  current: string[]
+  edited: boolean
+  quarter: number
+  name: (id: string) => string
+  onClose: () => void
+  onSave: (ids: string[] | null) => void
+}) {
+  const [picked, setPicked] = useState(current)
+  return (
+    <Dialog
+      open
+      title={`${quarter}쿼터 출전 명단`}
+      onClose={onClose}
+      footer={
+        <>
+          {edited && (
+            <Button variant="ghost" onClick={() => onSave(null)}>
+              자동 명단으로 되돌리기
+            </Button>
+          )}
+          <Button onClick={() => onSave(picked)} disabled={picked.length !== Math.min(5, entries.length)}>
+            저장 ({picked.length}/5)
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-2">
+        {entries.map((p, i) => {
+          const on = picked.includes(p)
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              onClick={() =>
+                setPicked((x) => (on ? x.filter((y) => y !== p) : x.length >= 5 ? x : [...x, p]))
+              }
+              className={cx(
+                'min-h-11 rounded-xl px-2 text-sm font-semibold ring-1',
+                on ? 'bg-brand-700 text-white ring-brand-800' : 'bg-white ring-slate-300',
+              )}
+            >
+              {i + 1}. {name(p)}
+            </button>
+          )
+        })}
+      </div>
+    </Dialog>
+  )
+}

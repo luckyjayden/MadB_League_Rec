@@ -25,7 +25,10 @@ describe('예시 시즌 seed', () => {
     expect(draws.rows.length).toBeGreaterThanOrEqual(2)
     const doubles = await db.query(`select * from public.team_game_results where double_points`)
     expect(doubles.rows.length).toBeGreaterThanOrEqual(2)
-    const avg = await db.query(`select * from public.player_season_stats where season_id = $1 and games > 0`, [r.seasonId])
+    const avg = await db.query(
+      `select * from public.player_season_stats where season_id = $1 and games > 0`,
+      [r.seasonId],
+    )
     expect(avg.rows.length).toBe(40)
   })
 })

@@ -67,7 +67,10 @@ export interface ScheduleInput {
 }
 
 /** 필요한 일정 수 = 팀당 경기 수 ÷ 2 (+ 플레이오프 1회) */
-export function requiredScheduleCount(gamesPerTeam = 18, includePlayoff = true): {
+export function requiredScheduleCount(
+  gamesPerTeam = 18,
+  includePlayoff = true,
+): {
   regular: number
   total: number
 } {
@@ -84,7 +87,11 @@ export function isSaturday(isoDate: string): boolean {
  * 고른 날짜(오름차순 정렬)로 정규 일정과 플레이오프 일정을 만든다.
  * 정규 일정 i(0부터)는 라운드 floor(i/3)+1, 일차 i%3+1의 템플릿을 쓴다. 라운드가 3을 넘으면 템플릿을 반복한다.
  */
-export function buildSeasonSchedule(dates: readonly string[], gamesPerTeam = 18, venue: string | null = null): ScheduleInput[] {
+export function buildSeasonSchedule(
+  dates: readonly string[],
+  gamesPerTeam = 18,
+  venue: string | null = null,
+): ScheduleInput[] {
   const { regular, total } = requiredScheduleCount(gamesPerTeam)
   if (dates.length !== total) throw new Error(`날짜 ${total}개를 골라야 합니다 (현재 ${dates.length}개)`)
   const sorted = [...dates].sort()
