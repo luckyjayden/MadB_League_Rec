@@ -73,7 +73,7 @@ export function SubmissionEditPage() {
 
   return (
     <SubmissionEditor
-      key={`${scheduleId}:${teamId}:${detail.dataUpdatedAt}`}
+      key={`${scheduleId}:${teamId}`}
       teamId={teamId}
       teamName={team.name}
       isAdmin={isAdmin}

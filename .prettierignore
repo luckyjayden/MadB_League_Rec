@@ -4,3 +4,5 @@ node_modules
 docs/PROJECT_DEFINITION.md
 *.zip
 supabase/.temp
+test-results
+playwright-report
