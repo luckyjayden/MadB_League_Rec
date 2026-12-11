@@ -7,7 +7,12 @@ import {
   type PresenceMeta,
   type SelectOptions,
 } from '../backend'
-import { toBackendError } from '../errors'
+import { BackendError, NetworkError, toBackendError } from '../errors'
+import {
+  ADMIN_PASSWORD_MAX_LENGTH,
+  adminLoginFailure,
+  type AdminPasswordStatus,
+} from '@/application/adminLogin'
 import type { ServerStatEvent } from '@/application/types'
 
 /**
@@ -72,6 +77,33 @@ export function createSupabaseBackend(env: AppEnv): Backend {
         },
       })
       if (error) throw toBackendError(error)
+    },
+
+    async signInWithAdminPassword(password: string) {
+      if (!password || password.length > ADMIN_PASSWORD_MAX_LENGTH) throw adminLoginFailure('invalid')
+      // Edge Function(supabase/functions/admin-login)이 비밀번호를 확인하고 1회용 로그인 토큰을 준다
+      const { data, error } = await client.functions.invoke<{
+        status: AdminPasswordStatus | 'invalid' | 'error'
+        token_hash?: string
+      }>('admin-login', { body: { password } })
+      if (error) {
+        if (error.name === 'FunctionsFetchError') throw new NetworkError()
+        throw new BackendError(
+          'ADMIN_LOGIN_SERVER',
+          '관리자 로그인 서버 오류입니다. 잠시 뒤 다시 시도하세요.',
+        )
+      }
+      const status = data?.status
+      if (status === 'wrong' || status === 'locked' || status === 'not_set' || status === 'invalid')
+        throw adminLoginFailure(status)
+      if (status !== 'ok' || !data?.token_hash)
+        throw new BackendError(
+          'ADMIN_LOGIN_SERVER',
+          '관리자 로그인 서버 오류입니다. 잠시 뒤 다시 시도하세요.',
+        )
+      // 세션이 생기면 onAuthStateChange가 화면에 알린다
+      const verified = await client.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' })
+      if (verified.error) throw toBackendError(verified.error)
     },
 
     async signOut() {

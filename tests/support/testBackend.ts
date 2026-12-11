@@ -36,6 +36,7 @@ export function createTestBackend(db: PGlite, userId: string | null) {
     },
     onAuthChange: () => () => {},
     async signInWithKakao() {},
+    async signInWithAdminPassword() {},
     async signOut() {},
     subscribeGame(_gameId, handlers) {
       channels.add(handlers)

@@ -47,6 +47,8 @@ export interface Backend {
   getUserId(): Promise<string | null>
   onAuthChange(cb: (userId: string | null) => void): () => void
   signInWithKakao(): Promise<void>
+  /** 관리자 비밀번호 로그인 (D-037). 실패하면 BackendError(ADMIN_LOGIN_*)를 던진다 */
+  signInWithAdminPassword(password: string): Promise<void>
   signOut(): Promise<void>
 
   subscribeGame(gameId: string, handlers: GameChannelHandlers, presence?: PresenceMeta): () => void

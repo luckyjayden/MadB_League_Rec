@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useBackend } from '@/app/BackendContext'
+import { ADMIN_PASSWORD_MIN_LENGTH } from '@/application/adminLogin'
 import { useAuth } from '@/app/AuthContext'
 import { useCurrentSeason, usePlayers, useProfiles, useRpc, useSeasons } from '@/application/queries'
 import type { Player } from '@/application/types'
@@ -66,7 +69,89 @@ export function AdminHomePage() {
         )}
         {process.error && <InlineAlert>{errorMessage(process.error)}</InlineAlert>}
       </Card>
+      <AdminPasswordCard />
     </AdminGuard>
+  )
+}
+
+/** 관리자 비밀번호 로그인(D-037)의 비밀번호 설정·변경 */
+function AdminPasswordCard() {
+  const backend = useBackend()
+  const status = useQuery({
+    queryKey: ['admin-login-password-status'],
+    queryFn: () => backend.rpc<{ is_set: boolean; updated_at: string | null }>('admin_login_password_status'),
+  })
+  const save = useRpc<{ p_password: string }>('admin_set_login_password')
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const tooShort = pw.length > 0 && pw.length < ADMIN_PASSWORD_MIN_LENGTH
+  const mismatch = pw2.length > 0 && pw !== pw2
+  const isSet = status.data?.is_set
+  return (
+    <Card title="관리자 비밀번호 로그인" className="mt-4">
+      <p className="mb-2 text-sm text-slate-600">
+        로그인 화면의 &lsquo;관리자 비밀번호로 로그인&rsquo;에서 쓰는 비밀번호입니다. 맞게 입력하면 공용
+        관리자 계정(관리자(비밀번호))으로 로그인됩니다. 운영자끼리만 공유하고, 바꾸면 틀린 시도로 걸린 잠금도
+        풀립니다.
+      </p>
+      {status.isLoading ? (
+        <LoadingBlock />
+      ) : status.error ? (
+        <InlineAlert>{errorMessage(status.error)}</InlineAlert>
+      ) : (
+        <p className="mb-3 text-sm">
+          상태:{' '}
+          {isSet ? <Badge tone="green">설정됨</Badge> : <Badge>설정 안 됨 — 비밀번호 로그인 불가</Badge>}
+          {isSet && status.data?.updated_at && (
+            <span className="ml-2 text-slate-500">
+              마지막 변경{' '}
+              {new Date(status.data.updated_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}
+            </span>
+          )}
+        </p>
+      )}
+      <form
+        className="flex flex-col gap-3 sm:max-w-sm"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (tooShort || pw !== pw2 || !pw) return
+          save.mutate(
+            { p_password: pw },
+            {
+              onSuccess: () => {
+                setPw('')
+                setPw2('')
+              },
+            },
+          )
+        }}
+      >
+        <TextField
+          label={isSet ? '새 비밀번호' : '비밀번호'}
+          type="password"
+          autoComplete="new-password"
+          value={pw}
+          onChange={(e) => setPw(e.target.value)}
+          hint={`${ADMIN_PASSWORD_MIN_LENGTH}자 이상 (짧은 숫자보다 8자 이상의 문구를 권장)`}
+        />
+        <TextField
+          label="비밀번호 확인"
+          type="password"
+          autoComplete="new-password"
+          value={pw2}
+          onChange={(e) => setPw2(e.target.value)}
+        />
+        {tooShort && <InlineAlert tone="warn">{ADMIN_PASSWORD_MIN_LENGTH}자 이상이어야 합니다.</InlineAlert>}
+        {mismatch && <InlineAlert tone="warn">두 비밀번호가 다릅니다.</InlineAlert>}
+        {save.error && <InlineAlert>{errorMessage(save.error)}</InlineAlert>}
+        {save.isSuccess && <InlineAlert tone="success">비밀번호를 저장했습니다.</InlineAlert>}
+        <div>
+          <Button type="submit" loading={save.isPending} disabled={!pw || tooShort || pw !== pw2}>
+            {isSet ? '비밀번호 변경' : '비밀번호 설정'}
+          </Button>
+        </div>
+      </form>
+    </Card>
   )
 }
 

@@ -4,6 +4,7 @@
  * 쓰기 RPC는 IndexedDB 반영(syncToFs)까지 끝낸 뒤 응답한다(새로고침해도 유실 없음).
  */
 import { PGlite, types } from '@electric-sql/pglite'
+import { localAdminPasswordLogin } from './adminLogin'
 import { callRpc, withActor, type Queryable } from './pgliteDb'
 import { LOCAL_DB_PREFIX, buildFresh, isReady } from './prepare'
 
@@ -19,6 +20,7 @@ export type HostRequest =
     }
   | { id: number; op: 'select'; sql: string; params: unknown[]; userId: string | null }
   | { id: number; op: 'admin_query'; sql: string; params: unknown[] }
+  | { id: number; op: 'admin_password_login'; password: string }
 
 export type HostResponse =
   { id: number; ok: true; result: unknown } | { id: number; ok: false; error: string }
@@ -131,6 +133,13 @@ export function createHost() {
             normalizeRows((await tx.query(req.sql, req.params)) as { rows: unknown[]; fields?: Field[] }),
           )
           return { id: req.id, ok: true, result: rows }
+        }
+        case 'admin_password_login': {
+          // 운영의 Edge Function(admin-login)에 해당. 실패 기록도 저장한다
+          const db = await getDb()
+          const result = await localAdminPasswordLogin(db, req.password)
+          await flushToIdb(db)
+          return { id: req.id, ok: true, result }
         }
         case 'admin_query': {
           // 로컬 모드 전용 도구(개발용 사용자 목록·실시간 이벤트 재조회)

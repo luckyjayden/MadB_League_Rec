@@ -61,3 +61,35 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
   await expect(first.getByText('3경기').locator('..')).toContainText('주작 vs 백호')
   await expect(first.getByText('기록 현무 · 심판 청룡')).toBeVisible()
 })
+
+test('관리자 비밀번호: 관리자가 설정 → 로그아웃 → 틀리면 거부, 맞으면 공용 관리자 계정으로 로그인', async ({
+  page,
+}) => {
+  await ready(page)
+  await signIn(page, ADMIN_ID)
+  await page.goto('/admin')
+  const card = page.locator('section', { hasText: '관리자 비밀번호 로그인' })
+  await expect(card.getByText('설정 안 됨')).toBeVisible()
+  await card.getByLabel(/^비밀번호\s*4자 이상/).fill('mad-b-0005')
+  await card.getByLabel('비밀번호 확인').fill('mad-b-0005')
+  await card.getByRole('button', { name: '비밀번호 설정' }).click()
+  await expect(card.getByText('비밀번호를 저장했습니다.')).toBeVisible()
+  await expect(card.getByText('설정됨')).toBeVisible()
+
+  await page.evaluate(() => window.__madb!.signOut())
+  await page.goto('/login')
+  await page.getByRole('button', { name: '관리자 비밀번호로 로그인' }).click()
+  await page.getByLabel('관리자 비밀번호').fill('wrong-pw')
+  await page.getByRole('button', { name: '관리자로 로그인' }).click()
+  await expect(page.getByText('비밀번호가 맞지 않습니다.')).toBeVisible()
+
+  await page.getByLabel('관리자 비밀번호').fill('mad-b-0005')
+  await page.getByRole('button', { name: '관리자로 로그인' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: '관리자', exact: true })).toBeVisible()
+  await page.goto('/admin/accounts')
+  await expect(
+    page.locator('li', { hasText: '관리자(비밀번호)' }).getByText('나', { exact: true }),
+  ).toBeVisible()
+})

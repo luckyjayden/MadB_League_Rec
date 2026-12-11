@@ -7,7 +7,7 @@
 
 1. https://supabase.com → New project. 리전은 `Northeast Asia (Seoul)` 권장. DB 비밀번호는 비밀 저장소에 보관.
 2. Project Settings → API에서 **Project URL**과 **anon(또는 publishable) key**를 확인합니다. 이 두 값만 브라우저에 들어갑니다.
-3. service role key는 어디에도 넣지 않습니다(이 앱은 쓰지 않음).
+3. service role key는 브라우저·Vercel·문서 어디에도 넣지 않습니다. 관리자 비밀번호 로그인 Edge Function만 쓰며, Supabase가 함수 실행 환경에 자동으로 넣어 줍니다(직접 입력 불필요).
 
 ## ② 마이그레이션 적용
 
@@ -85,6 +85,33 @@ update public.profiles set is_admin = true where id = '<내 프로필 id>';
 이후 관리자 화면(메뉴 → 계정·권한)에서 다른 계정을 선수와 연결하고 관리자를 지정할 수 있습니다.
 선수는 카카오로 처음 로그인한 뒤 관리자가 **선수와 연결**해야 주장·기록자 권한이 생깁니다.
 
+## ⑤-1 관리자 비밀번호 로그인 (Edge Function, D-037)
+
+로그인 화면의 "관리자 비밀번호로 로그인"은 Edge Function `admin-login`이 비밀번호를 확인하고 공용 관리자 계정(`관리자(비밀번호)`)으로 로그인시킵니다. 메일은 보내지 않습니다.
+
+1. 함수 배포(로그인 전 사용자가 부르므로 JWT 확인을 끕니다. `supabase/config.toml`에도 `verify_jwt = false`):
+
+   ```bash
+   npx supabase functions deploy admin-login --no-verify-jwt
+   ```
+
+2. Authentication → Sign In / Providers에서 **Email** 공급자가 켜져 있어야 합니다(기본값). 1회용 로그인 토큰을 만드는 데만 쓰며, 이메일 가입 화면은 앱에 없습니다.
+3. (선택) 공용 관리자 계정 주소를 바꾸려면 Edge Functions → Secrets에 `ADMIN_LOGIN_EMAIL`을 넣습니다. 기본값 `password-admin@madb-league.invalid`(실제로 받지 않는 주소). 계정 생성이 이메일 형식 오류로 실패할 때만 바꾸세요.
+4. 비밀번호 설정(최소 4자지만 짧은 숫자는 잠금이 있어도 며칠이면 뚫릴 수 있으니 **8자 이상 문구** 권장) — 둘 중 하나:
+   - 카카오로 로그인한 관리자가 **관리자 홈 → 관리자 비밀번호 로그인** 카드에서 설정(권장)
+   - 카카오 설정 전이라면 SQL Editor에서 직접(실행 기록에 비밀번호가 남으니 첫 로그인 후 화면에서 바로 바꾸세요):
+
+     ```sql
+     insert into public.admin_login_secret (id, salt, password_hash)
+     select 1, s, public.admin_login_hash(s, '<비밀번호>') from (select gen_random_uuid()::text as s) x
+     on conflict (id) do update
+       set salt = excluded.salt, password_hash = excluded.password_hash, updated_at = now();
+     ```
+
+5. 확인: 로그아웃 상태에서 로그인 화면 → "관리자 비밀번호로 로그인" → 틀린 비밀번호는 "비밀번호가 맞지 않습니다", 맞으면 홈으로 이동하고 메뉴에 관리자 항목이 보임.
+
+주의: 같은 접속처에서 15분 안에 5번, 전체 20번 틀리면 15분 동안 잠깁니다(비밀번호를 바꾸면 즉시 풀림). 비밀번호를 바꿔도 이미 로그인된 공용 관리자 세션은 유지되므로, 유출이 의심되면 비밀번호를 바꾸고 계정·권한 화면에서 `관리자(비밀번호)`의 관리자 권한을 해제하세요(다음 비밀번호 로그인 때 다시 부여됩니다).
+
 ## ⑥ GitHub Actions 시크릿
 
 Settings → Secrets and variables → Actions:
@@ -105,6 +132,7 @@ Settings → Secrets and variables → Actions:
 - [ ] 배포 주소에서 비로그인으로 홈·일정·순위·경기 룸이 열림
 - [ ] 카카오 로그인 → 새로고침 후에도 로그인 유지 → 로그아웃
 - [ ] 첫 관리자 지정 후 메뉴에 관리자 항목이 보임
+- [ ] `admin-login` 함수 배포, 관리자 비밀번호 설정 → 로그아웃 후 비밀번호로 관리자 로그인 성공·틀린 비밀번호 거부
 - [ ] 선수 등록 → 리그 생성(팀·주장 → 드래프트 → 일정 10개) → 대진·담당 팀이 템플릿과 일치
 - [ ] 계정·권한에서 주장·기록자 계정을 선수와 연결
 - [ ] 휴대폰에서 홈 화면에 추가 → 주소창 없이 열림(iOS Safari, Android Chrome)

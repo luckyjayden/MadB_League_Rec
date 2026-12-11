@@ -50,7 +50,65 @@ export function LoginPage() {
       </button>
       {error && <InlineAlert>{error}</InlineAlert>}
       <p className="text-xs text-slate-400">로그인하지 않아도 일정·순위·스코어보드는 볼 수 있습니다.</p>
+      <AdminPasswordLogin />
     </div>
+  )
+}
+
+/** 관리자 비밀번호 로그인 (D-037). 운영자 공용 관리자 계정으로 로그인한다 */
+function AdminPasswordLogin() {
+  const backend = useBackend()
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mx-auto min-h-11 px-3 text-sm text-slate-500 underline underline-offset-2"
+      >
+        관리자 비밀번호로 로그인
+      </button>
+    )
+  }
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          await backend.signInWithAdminPassword(password)
+          // 로그인되면 로그인 화면이 홈으로 이동한다
+        } catch (err) {
+          setError(errorMessage(err))
+          setPassword('')
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <TextField
+        label="관리자 비밀번호"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoFocus
+      />
+      {error && <InlineAlert>{error}</InlineAlert>}
+      <Button type="submit" loading={busy} disabled={!password}>
+        관리자로 로그인
+      </Button>
+      <p className="text-xs text-slate-500">
+        틀린 시도가 15분 안에 5번이면 잠시 잠깁니다. 비밀번호는 관리자 화면에서 바꿀 수 있습니다.
+      </p>
+    </form>
   )
 }
 
@@ -84,6 +142,9 @@ function DevLogin() {
             ))}
         </ul>
       )}
+      <div className="mt-6 flex flex-col">
+        <AdminPasswordLogin />
+      </div>
     </div>
   )
 }

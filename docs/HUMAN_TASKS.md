@@ -39,7 +39,7 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
 
 - 목적: 웹 배포
 - 사람의 작업:
-  1. 이 브랜치를 GitHub에 push하고 main에 병합(현재 작업 브랜치: `dev/mvp`, 원격 push는 하지 않았음)
+  1. 작업 브랜치 `feat/design-refresh`(원격 push됨)를 main에 병합(PR 권장). main은 아직 디자인·관리자 비밀번호 로그인 이전 상태
   2. Vercel에서 저장소 Import(설정은 `vercel.json`이 지정)
   3. Production·Preview 환경변수: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
   4. 배포 도메인 확정 → H-002의 카카오·Supabase 주소에 반영
@@ -54,6 +54,18 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
   `update public.profiles set is_admin = true where id = '<내 프로필 id>';` (DEPLOYMENT.md ⑤)
 - 완료 확인: 메뉴에 관리자 항목이 보이고 선수단 관리가 열림
 - 상태: NOT_STARTED (H-001·H-002 이후)
+
+### H-008 — 관리자 비밀번호 로그인 함수 배포 및 비밀번호 설정
+
+- 목적: 카카오 외에 운영자 공용 비밀번호로 관리자 로그인 (D-037)
+- 사람의 작업 (DEPLOYMENT.md ⑤-1):
+  1. H-001 마이그레이션 적용 시 `20261212000008_admin_password_login.sql`까지 적용됐는지 확인
+  2. `npx supabase functions deploy admin-login --no-verify-jwt`
+  3. Authentication → Sign In / Providers에서 Email 공급자 켜짐 확인(기본값)
+  4. 관리자 홈 → "관리자 비밀번호 로그인" 카드에서 비밀번호 설정(8자 이상 문구 권장). 카카오 설정 전이면 DEPLOYMENT.md의 SQL로 설정 후 화면에서 바로 변경
+- Claude가 한 일: 해시 저장·시도 제한 마이그레이션, Edge Function(`supabase/functions/admin-login`), 로그인 화면·설정 카드, 로컬 모드 동작, DB·함수·E2E 테스트
+- 완료 확인: 로그아웃 상태에서 "관리자 비밀번호로 로그인" → 틀리면 거부, 맞으면 메뉴에 관리자 항목
+- 상태: NOT_STARTED — 실제 Edge Function·magic link 세션 생성은 이 작업 전까지 BLOCKED_EXTERNAL
 
 ### H-005 — GitHub Actions 시크릿(일시 정지 방지·백업)
 

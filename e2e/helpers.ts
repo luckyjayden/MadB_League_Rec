@@ -9,6 +9,7 @@ declare global {
     __madb?: {
       rpc: (fn: string, args?: Record<string, unknown>) => Promise<unknown>
       select: (t: string, o?: unknown) => Promise<Record<string, unknown>[]>
+      signOut: () => Promise<void>
       dev: { signIn: (id: string) => Promise<void>; setSimulatedOffline: (o: boolean) => void }
     }
   }

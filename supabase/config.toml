@@ -37,3 +37,7 @@ enabled = true
 client_id = "env(SUPABASE_AUTH_EXTERNAL_KAKAO_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_KAKAO_SECRET)"
 redirect_uri = ""
+
+# 관리자 비밀번호 로그인(D-037): 로그인 전 사용자가 부르므로 JWT 확인을 끈다(비밀번호는 함수가 확인)
+[functions.admin-login]
+verify_jwt = false

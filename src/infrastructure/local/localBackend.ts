@@ -12,13 +12,24 @@ import {
   type SelectOptions,
 } from '../backend'
 import { NetworkError, toBackendError } from '../errors'
+import {
+  ADMIN_PASSWORD_MAX_LENGTH,
+  adminLoginFailure,
+  type AdminPasswordStatus,
+} from '@/application/adminLogin'
 import { connectDbHost } from './dbClient'
 import { bumpGeneration, localDbName, readGeneration } from './prepare'
 import type { ServerStatEvent } from '@/application/types'
 
 const USER_KEY = 'madb.dev.user'
 const OFFLINE_KEY = 'madb.dev.offline'
-const READ_ONLY_RPC = new Set(['get_game_snapshot', 'submission_snapshot', 'is_admin', 'my_player_id'])
+const READ_ONLY_RPC = new Set([
+  'get_game_snapshot',
+  'submission_snapshot',
+  'is_admin',
+  'my_player_id',
+  'admin_login_password_status',
+])
 
 type Message =
   | { type: 'events'; gameId: string; events: ServerStatEvent[] }
@@ -163,6 +174,22 @@ export async function createLocalBackend(): Promise<Backend> {
 
     async signInWithKakao() {
       throw new Error('로컬 모드에서는 개발용 로그인을 사용합니다')
+    },
+
+    async signInWithAdminPassword(password: string) {
+      guard()
+      if (!password || password.length > ADMIN_PASSWORD_MAX_LENGTH) throw adminLoginFailure('invalid')
+      let res: { status: AdminPasswordStatus; userId: string | null }
+      try {
+        res = await host.request({ op: 'admin_password_login', password })
+      } catch (e) {
+        throw toBackendError(e)
+      }
+      const userId = res.userId
+      if (res.status !== 'ok' || !userId) throw adminLoginFailure(res.status === 'ok' ? 'wrong' : res.status)
+      safeSession()?.setItem(USER_KEY, userId)
+      authListeners.forEach((cb) => cb(userId))
+      publish({ type: 'data' })
     },
 
     async signOut() {
