@@ -18,6 +18,8 @@ import {
   SelectField,
   TextField,
 } from '@/components/ui'
+import { StepNav } from './StepNav'
+import { SEASON_STEPS } from './steps'
 
 export function AdminGuard({ children }: { children: ReactNode }) {
   const { isAdmin, loading, userId } = useAuth()
@@ -356,18 +358,26 @@ export function SeasonNewPage() {
 
   return (
     <AdminGuard>
-      <PageTitle sub="1단계 리그·팀·주장 → 2단계 드래프트 → 3단계 일정">새 리그 만들기</PageTitle>
+      <PageTitle sub="리그 기본 정보 → 팀 드래프트 → 리그 일정">새 리그 만들기</PageTitle>
+      <StepNav steps={SEASON_STEPS} current="teams" />
       <Card title="1단계 · 리그 이름, 팀명, 주장 4명">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
+          <p className="-mt-1 text-[13px] text-slate-500">
+            리그 이름은 연도와 상반기·하반기로 정해요. 주장 권한은 이 리그 기간에만 유효해요.
+          </p>
           <TextField
             label="리그 이름"
             value={name}
             onChange={(e) => setName(e.target.value)}
             hint="예: 2027년 상반기 리그"
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-col gap-2 rounded-xl bg-slate-50 p-3">
+              <div
+                key={i}
+                className="flex flex-col gap-2.5 rounded-[14px] border border-slate-200 bg-slate-50 p-3.5"
+              >
+                <span className="text-xs font-bold text-brand-700">팀 {i + 1}</span>
                 <TextField
                   label={`팀 ${'ABCD'[i]} 이름`}
                   value={teamNames[i]}

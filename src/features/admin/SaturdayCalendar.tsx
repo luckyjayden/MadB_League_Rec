@@ -29,23 +29,23 @@ export function SaturdayCalendar({
     setCursor((c) => ({ y: c.y + Math.floor((c.m + delta) / 12), m: (((c.m + delta) % 12) + 12) % 12 }))
 
   return (
-    <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="max-w-[400px]">
+      <div className="mb-2.5 flex items-center justify-between">
         <button
           type="button"
           onClick={() => move(-1)}
-          className="h-11 w-11 rounded-lg hover:bg-slate-100"
+          className="h-11 w-11 rounded-[10px] border border-slate-300 bg-white text-lg hover:bg-slate-50"
           aria-label="이전 달"
         >
           ‹
         </button>
-        <span className="font-bold">
+        <span className="font-black">
           {cursor.y}년 {cursor.m + 1}월
         </span>
         <button
           type="button"
           onClick={() => move(1)}
-          className="h-11 w-11 rounded-lg hover:bg-slate-100"
+          className="h-11 w-11 rounded-[10px] border border-slate-300 bg-white text-lg hover:bg-slate-50"
           aria-label="다음 달"
         >
           ›
@@ -76,8 +76,10 @@ export function SaturdayCalendar({
               onClick={() => onChange(on ? selected.filter((x) => x !== date) : [...selected, date])}
               className={cx(
                 'relative h-11 rounded-lg text-sm',
-                !sat && 'text-slate-300',
-                sat && !on && 'font-semibold text-slate-800 hover:bg-brand-50 disabled:text-slate-300',
+                !sat && 'text-slate-400',
+                sat &&
+                  !on &&
+                  'border border-brand-200 bg-white font-bold text-brand-900 hover:bg-brand-50 disabled:border-transparent disabled:bg-transparent disabled:font-normal disabled:text-slate-400',
                 on && 'bg-brand-700 font-black text-white',
               )}
             >

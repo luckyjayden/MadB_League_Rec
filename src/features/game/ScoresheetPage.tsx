@@ -15,10 +15,18 @@ import {
   quarterShortLabel,
   tieResolution,
 } from '@/domain/quarters'
-import { STAT_SHORT_LABELS, STAT_TYPES, playerLine, teamFouls, teamLine, type StatType } from '@/domain/stats'
+import {
+  STAT_LABELS,
+  STAT_SHORT_LABELS,
+  STAT_TYPES,
+  playerLine,
+  teamFouls,
+  teamLine,
+  type StatType,
+} from '@/domain/stats'
 import { errorMessage } from '@/infrastructure/errors'
 import { Button, Dialog, FullScreenMessage, InlineAlert, cx } from '@/components/ui'
-import { sideLabel, teamName } from '@/components/game'
+import { gameKindLabel, sideLabel, teamName } from '@/components/game'
 import { StatButton } from './StatButton'
 import { useWakeLock } from './useWakeLock'
 
@@ -167,20 +175,26 @@ function Scoresheet({
 
   const connection =
     state.channel !== 'connected' || state.networkDown
-      ? { text: `오프라인 · 미전송 ${state.pendingCount}건`, tone: 'bg-red-600 text-white' }
+      ? { text: `오프라인 · 미전송 ${state.pendingCount}건`, tone: 'bg-red-700 text-white' }
       : state.pendingCount > 0
-        ? { text: `전송 중 ${state.pendingCount}건`, tone: 'bg-accent-200 text-slate-900' }
-        : { text: '연결됨', tone: 'bg-brand-600 text-white' }
+        ? { text: `전송 중 ${state.pendingCount}건`, tone: 'bg-accent-200 text-accent-950' }
+        : { text: '● 연결됨', tone: 'text-brand-100' }
 
   const finishedWaiting = !!mySideRow?.finished_at && game.status === 'live'
+  const lastQuarter = game.quarters + game.overtime_count
+  const tieNeedsAction =
+    blackScore === whiteScore &&
+    quarter === lastQuarter &&
+    tieResolution(game.kind, game.overtime_count) !== 'draw'
+  const sideName = (s: Side) => names(s === 'black' ? game.black_team_id : game.white_team_id)
 
   return (
     <div
-      className="scoresheet fixed inset-0 flex flex-col bg-slate-100 text-slate-900"
+      className="scoresheet fixed inset-0 flex flex-col bg-slate-50 text-slate-900"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* 세로 화면 안내 */}
-      <div className="pointer-events-auto fixed inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-slate-900 p-6 text-center text-white portrait:flex">
+      <div className="pointer-events-auto fixed inset-0 z-50 hidden flex-col items-center justify-center gap-3 bg-brand-900 p-6 text-center text-white portrait:flex">
         <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true" className="animate-pulse">
           <rect
             x="7"
@@ -195,84 +209,95 @@ function Scoresheet({
           />
         </svg>
         <p className="text-xl font-bold">가로로 돌려주세요</p>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-brand-100">
           기록지는 가로 화면에서 씁니다. 홈 화면에 추가해 열면 주소창 없이 넓게 쓸 수 있습니다.
         </p>
-        <Link to={`/games/${game.id}`} className="mt-2 text-sm underline">
+        <Link to={`/games/${game.id}`} className="mt-2 text-sm text-white underline">
           경기 룸으로
         </Link>
       </div>
 
       {/* 메뉴 라인 */}
       <header
-        className="flex h-10 shrink-0 items-center gap-1.5 bg-slate-900 px-2 text-white"
+        className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto bg-brand-900 pl-2.5 pr-2 text-white"
         role="toolbar"
         aria-label="기록지 메뉴"
       >
-        <span className="max-w-24 truncate text-xs text-slate-300" title="기록자">
-          {adminMode ? '관리자 정정' : (profile?.display_name ?? '기록자')}
+        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+          <span
+            className={cx(
+              'rounded-full px-2 py-0.5 text-[11px] font-bold',
+              side === 'black'
+                ? 'border border-brand-300 bg-team-black text-white'
+                : 'bg-white text-team-black',
+            )}
+          >
+            {sideLabel(side)} 기록지
+          </span>
+          <span className="max-w-24 truncate text-xs text-brand-100" title="기록자">
+            {adminMode ? '관리자 정정' : (profile?.display_name ?? '기록자')}
+          </span>
         </span>
-        <div
-          className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-sm font-bold"
-          aria-label={`블랙 ${blackScore} 대 화이트 ${whiteScore}`}
-        >
-          <span className="text-[10px] font-normal text-slate-300">블랙</span>
-          <span className="tabular text-base">{String(blackScore).padStart(2, '0')}</span>
-          <span className="text-slate-400">vs</span>
-          <span className="tabular text-base">{String(whiteScore).padStart(2, '0')}</span>
-          <span className="text-[10px] font-normal text-slate-300">화이트</span>
+        <span className="ml-1.5 hidden shrink-0 whitespace-nowrap text-xs text-brand-100 sm:inline">
+          {gameKindLabel(game)} · {sideName('black')} vs {sideName('white')}
+        </span>
+        <div role="group" aria-label="쿼터 선택" className="ml-auto flex shrink-0 gap-1">
+          {quarters.map((q) => (
+            <button
+              key={q}
+              type="button"
+              aria-pressed={q === quarter}
+              aria-label={quarterLabel(q, game.quarters)}
+              onClick={() => changeQuarter(q)}
+              className={cx(
+                'h-8 min-w-[38px] rounded-lg border px-1 text-[13px] font-bold',
+                q === quarter
+                  ? 'border-white bg-white text-brand-900'
+                  : 'border-brand-500 text-white active:bg-white/20',
+              )}
+            >
+              {quarterShortLabel(q, game.quarters)}
+            </button>
+          ))}
+          {tieNeedsAction && (
+            <MenuButton
+              onClick={() => setQuarterOpen(true)}
+              label="동점 처리: 연장 추가 또는 승부 자유투"
+              tone="accent"
+            >
+              동점
+            </MenuButton>
+          )}
         </div>
-        <MenuButton
-          onClick={() => setQuarterOpen(true)}
-          label={`쿼터: ${quarterLabel(quarter, game.quarters)}`}
-        >
-          {quarterShortLabel(quarter, game.quarters)} ▾
-        </MenuButton>
         <MenuButton onClick={() => setLineupOpen(true)} label="선수 교체">
           교체
         </MenuButton>
-        <MenuButton onClick={() => void engine.undo()} label="실행 취소" disabled={!engine.undoTarget()}>
-          ↶ 취소
+        <MenuButton onClick={() => void engine.undo()} label="되돌리기" disabled={!engine.undoTarget()}>
+          되돌리기
         </MenuButton>
         <span
-          className={cx('ml-auto rounded px-1.5 py-0.5 text-[11px] font-bold', connection.tone)}
+          className={cx(
+            'shrink-0 whitespace-nowrap rounded-lg px-2 py-1 text-[13px] font-bold',
+            connection.tone,
+          )}
           role="status"
           aria-live="polite"
         >
           {connection.text}
         </span>
-        {!adminMode && (
-          <span
-            className={cx(
-              'rounded px-1.5 py-0.5 text-[11px]',
-              oppSideRow
-                ? opponentRecorder
-                  ? 'bg-white/10 text-slate-200'
-                  : 'bg-red-900 text-red-100'
-                : 'bg-white/10 text-slate-400',
-            )}
-            role="status"
-          >
-            {oppSideRow
-              ? opponentRecorder
-                ? '상대 기록자 연결됨'
-                : '상대 기록자 연결 끊김'
-              : '상대 기록자 미접속'}
-          </span>
-        )}
         {adminMode ? (
-          <MenuButton onClick={() => navigate(`/games/${game.id}`)} label="정정 마치기" strong>
+          <MenuButton onClick={() => navigate(`/games/${game.id}`)} label="정정 마치기" tone="accent">
             완료
           </MenuButton>
         ) : (
-          <MenuButton onClick={() => setFinishOpen(true)} label="기록 종료" strong>
+          <MenuButton onClick={() => setFinishOpen(true)} label="기록 종료" tone="accent">
             기록 종료
           </MenuButton>
         )}
       </header>
 
       {state.notices.length > 0 && (
-        <div className="absolute left-1/2 top-11 z-40 flex -translate-x-1/2 flex-col gap-1">
+        <div className="absolute left-1/2 top-12 z-40 flex -translate-x-1/2 flex-col gap-1">
           {state.notices.map((n) => (
             <button
               key={n.id}
@@ -286,21 +311,24 @@ function Scoresheet({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-1.5 p-1.5">
+      <div className="flex min-h-0 flex-1">
         {/* 입력 그리드 6행 × 9열 */}
         <div
-          className="grid min-w-0 flex-[3] grid-cols-[minmax(76px,1.25fr)_repeat(8,minmax(44px,1fr))] grid-rows-[22px_repeat(5,minmax(44px,1fr))] gap-1"
+          className="grid min-w-0 flex-1 grid-cols-[minmax(84px,108px)_repeat(8,minmax(44px,1fr))] grid-rows-[30px_repeat(5,minmax(44px,1fr))] gap-y-[3px] pb-0.5"
           role="grid"
           aria-label="기록 입력"
         >
-          <div className="flex items-center px-1 text-[11px] font-bold text-slate-500" role="columnheader">
-            {sideLabel(side)} · {names(myTeam)}
+          <div
+            className="flex items-center justify-center bg-brand-50 text-xs font-bold text-slate-700"
+            role="columnheader"
+          >
+            선수 · {quarterShortLabel(quarter, game.quarters)}
           </div>
           {STAT_TYPES.map((s) => (
             <div
               key={s}
               role="columnheader"
-              className="flex items-center justify-center text-[12px] font-bold text-slate-600"
+              className="flex items-center justify-center bg-brand-50 text-xs font-bold text-slate-700"
             >
               {STAT_SHORT_LABELS[s]}
             </div>
@@ -327,45 +355,64 @@ function Scoresheet({
         </div>
 
         {/* 합산 영역 */}
-        <aside className="flex w-[24%] min-w-[150px] max-w-[240px] flex-col gap-1.5" aria-label="합산">
-          <div className="grid grid-cols-2 gap-1.5">
+        <aside
+          className="flex w-[21%] min-w-[150px] max-w-[240px] flex-col gap-[7px] overflow-auto border-l border-slate-200 bg-white px-3 py-2.5"
+          aria-label="합산"
+        >
+          <span className="text-xs font-bold">스코어 · {quarterLabel(quarter, game.quarters)}</span>
+          <div
+            role="group"
+            aria-label={`블랙 ${blackScore} 대 화이트 ${whiteScore}`}
+            className="grid grid-cols-2 gap-1.5"
+          >
             <ScoreBox
-              label="블랙"
-              name={names(game.black_team_id)}
+              label={`블랙 · ${sideName('black')}`}
               score={blackScore}
               fouls={teamFouls(totals, game.black_team_id, quarter)}
               dark
               mine={side === 'black'}
             />
             <ScoreBox
-              label="화이트"
-              name={names(game.white_team_id)}
+              label={`화이트 · ${sideName('white')}`}
               score={whiteScore}
               fouls={teamFouls(totals, game.white_team_id, quarter)}
               mine={side === 'white'}
             />
           </div>
-          <div className="min-h-0 flex-1 overflow-auto rounded-lg bg-white p-1.5 ring-1 ring-slate-200">
-            <p className="mb-1 text-[11px] font-bold text-slate-500">
-              우리 팀 합계 · {quarterShortLabel(quarter, game.quarters)} 팀파울{' '}
-              {teamFouls(totals, myTeam, quarter)}
-            </p>
-            <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[12px]">
-              <dt className="text-slate-500">득점</dt>
-              <dd className="tabular text-right font-black">{myLine.points}</dd>
-              {STAT_TYPES.map((s) => (
-                <div key={s} className="contents">
-                  <dt className="text-slate-500">{STAT_SHORT_LABELS[s]}</dt>
-                  <dd className="tabular text-right font-bold">{myLine[s]}</dd>
-                </div>
-              ))}
-            </dl>
-            {oppTeam && (
-              <p className="mt-1 text-[11px] text-slate-400">
-                상대 {names(oppTeam)} {teamLine(totals, oppTeam).points}점 (읽기 전용)
-              </p>
-            )}
-          </div>
+          <span className="mt-0.5 text-xs font-bold">우리 팀 합계</span>
+          <dl className="flex flex-col gap-[3px] text-[13px]">
+            <div className="flex justify-between">
+              <dt>득점</dt>
+              <dd className="tabular font-bold">{myLine.points}</dd>
+            </div>
+            {(['reb', 'ast', 'stl', 'blk', 'foul'] as const).map((s) => (
+              <div key={s} className="flex justify-between">
+                <dt>{STAT_LABELS[s]}</dt>
+                <dd className="tabular font-bold">{myLine[s]}</dd>
+              </div>
+            ))}
+          </dl>
+          {!adminMode && (
+            <span
+              role="status"
+              className={cx(
+                'text-[11px]',
+                oppSideRow && !opponentRecorder ? 'font-bold text-red-700' : 'text-slate-500',
+              )}
+            >
+              {oppSideRow
+                ? opponentRecorder
+                  ? '상대 기록자 연결됨'
+                  : '상대 기록자 연결 끊김'
+                : '상대 기록자 미접속'}
+              {oppTeam && ` · 상대 ${names(oppTeam)} ${teamLine(totals, oppTeam).points}점`}
+            </span>
+          )}
+          <span className="mt-auto text-[11px] leading-normal text-slate-500">
+            탭 +1 · 0.5초 누르기 −1
+            <br />
+            누르는 중 떼면 취소
+          </span>
         </aside>
       </div>
 
@@ -446,7 +493,11 @@ function Scoresheet({
       <Dialog
         open={finishOpen || finishedWaiting || game.status === 'finalized'}
         title={
-          game.status === 'finalized' ? '경기 확정' : finishedWaiting ? '상대 기록 종료 대기 중' : '기록 종료'
+          game.status === 'finalized'
+            ? '경기 확정'
+            : finishedWaiting
+              ? '상대 기록 종료 대기 중'
+              : `${sideLabel(side)}(${sideName(side)}) 기록을 종료할까요?`
         }
         onClose={() => setFinishOpen(false)}
         footer={
@@ -462,7 +513,6 @@ function Scoresheet({
                 계속 기록
               </Button>
               <Button
-                variant="danger"
                 loading={busy}
                 onClick={() =>
                   void run(async () => {
@@ -471,14 +521,14 @@ function Scoresheet({
                   })
                 }
               >
-                기록 종료
+                종료하고 확정
               </Button>
             </>
           )
         }
       >
-        <p className="tabular mb-2 text-center text-3xl font-black">
-          블랙 {blackScore} : {whiteScore} 화이트
+        <p className="tabular mb-2 text-center font-display text-5xl font-bold">
+          {sideName('black')} {blackScore} : {whiteScore} {sideName('white')}
         </p>
         {game.status === 'finalized' ? (
           <InlineAlert tone="success">
@@ -490,8 +540,9 @@ function Scoresheet({
           </InlineAlert>
         ) : (
           <>
-            <p className="text-sm text-slate-600">
-              경기가 끝났다면 기록을 종료하세요. 양 팀 기록자가 모두 종료해야 확정됩니다.
+            <p className="text-[13px] leading-relaxed text-slate-500">
+              양 팀 기록자가 모두 종료하면 경기가 확정되고 순위·개인 기록에 반영돼요. 확정 후 수정은 관리자만
+              할 수 있어요.
               {state.pendingCount > 0 && ` 미전송 기록 ${state.pendingCount}건을 먼저 보냅니다.`}
             </p>
             {blackScore === whiteScore && (
@@ -520,13 +571,13 @@ function MenuButton({
   onClick,
   label,
   disabled,
-  strong,
+  tone = 'outline',
 }: {
   children: React.ReactNode
   onClick: () => void
   label: string
   disabled?: boolean
-  strong?: boolean
+  tone?: 'outline' | 'accent'
 }) {
   return (
     <button
@@ -535,8 +586,10 @@ function MenuButton({
       disabled={disabled}
       aria-label={label}
       className={cx(
-        'h-8 min-w-11 shrink-0 rounded-md px-2 text-[13px] font-bold disabled:opacity-40',
-        strong ? 'bg-red-600 text-white' : 'bg-white/15 text-white active:bg-white/30',
+        'h-8 min-w-11 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] disabled:text-brand-300',
+        tone === 'accent'
+          ? 'bg-accent-200 font-black text-accent-950 active:bg-accent-400'
+          : 'border border-brand-500 font-bold text-white active:bg-white/20',
       )}
     >
       {children}
@@ -549,7 +602,6 @@ function PlayerRow({
   player,
   entryNo,
   line,
-  points,
   onPlayerTap,
   onStat,
 }: {
@@ -567,25 +619,23 @@ function PlayerRow({
       <button
         type="button"
         onClick={onPlayerTap}
-        aria-label={`${name} — 눌러서 교체`}
-        className="flex min-h-11 min-w-0 flex-col justify-center rounded-lg bg-white px-1.5 text-left ring-1 ring-slate-200 active:bg-slate-100"
+        aria-label={`${entryNo ? `엔트리 ${entryNo}번 ` : ''}${name}, 눌러서 교체`}
+        className="mx-1 flex min-h-11 min-w-0 flex-col justify-center rounded-[10px] bg-brand-50 px-2 text-left active:bg-brand-100"
       >
-        <span className="flex items-baseline gap-1">
-          <span className="tabular text-[11px] font-bold text-slate-400">
-            {player?.jersey_number ? `#${player.jersey_number}` : (entryNo ?? '')}
-          </span>
-          <span className="truncate text-[14px] font-bold">{name}</span>
+        <span className="text-[11px] font-bold text-brand-700">
+          {entryNo ? `엔트리 ${entryNo}번` : player?.jersey_number ? `#${player.jersey_number}` : ''}
         </span>
-        <span className="tabular text-[11px] text-slate-500">{points}점</span>
+        <span className="truncate text-[15px] font-bold">{name}</span>
       </button>
       {STAT_TYPES.map((s) => (
-        <StatButton
-          key={s}
-          value={line?.[s] ?? 0}
-          label={`${name} ${STAT_SHORT_LABELS[s]}`}
-          disabled={!player}
-          onChange={(d) => onStat(s, d)}
-        />
+        <div key={s} className="flex min-w-0 px-[3px]">
+          <StatButton
+            value={line?.[s] ?? 0}
+            label={`${name} ${STAT_SHORT_LABELS[s]}`}
+            disabled={!player}
+            onChange={(d) => onStat(s, d)}
+          />
+        </div>
       ))}
     </>
   )
@@ -593,34 +643,33 @@ function PlayerRow({
 
 function ScoreBox({
   label,
-  name,
   score,
   fouls,
   dark,
   mine,
 }: {
   label: string
-  name: string
   score: number
   fouls: number
   dark?: boolean
   mine?: boolean
 }) {
   return (
-    <div
-      className={cx(
-        'rounded-lg p-1.5 text-center ring-1',
-        dark ? 'bg-team-black text-white ring-slate-700' : 'bg-white text-slate-900 ring-slate-300',
-        mine && 'ring-2 ring-brand-500',
-      )}
-    >
-      <p className="text-[10px] opacity-70">
-        {label}
-        {mine ? ' · 우리' : ''}
-      </p>
-      <p className="truncate text-[11px] font-bold">{name}</p>
-      <p className="tabular text-3xl font-black leading-none">{score}</p>
-      <p className="mt-0.5 text-[10px] opacity-80">팀파울 {fouls}</p>
+    <div className="flex min-w-0 flex-col items-center gap-[3px]">
+      <div
+        className={cx(
+          'flex w-full flex-col rounded-[10px] px-1 pb-1.5 pt-1 text-center',
+          dark ? 'bg-team-black text-white' : 'border border-slate-900 bg-white text-team-black',
+          mine && 'outline-2 outline-offset-1 outline-brand-500',
+        )}
+      >
+        <span className="truncate text-[11px]">{label}</span>
+        <span className="tabular font-display text-4xl font-bold leading-none">{score}</span>
+      </div>
+      <span className="text-[11px] text-slate-500">
+        팀파울 {fouls}
+        {mine && ' · 우리'}
+      </span>
     </div>
   )
 }

@@ -60,7 +60,7 @@ export function DraftBoard({
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {teams.map((t) => (
           <TeamColumn
             key={t.id}
@@ -78,11 +78,11 @@ export function DraftBoard({
           <InlineAlert tone="warn">{warning}</InlineAlert>
         </div>
       )}
-      <div className="mt-4">
-        <p className="mb-2 text-sm font-bold text-slate-600">
+      <div className="mt-4 rounded-[14px] border border-slate-200 bg-slate-50 p-3.5">
+        <p className="mb-2.5 text-[13px] font-bold">
           아직 뽑히지 않은 선수 {available.length}명 · 끌어서 팀 열에 놓으세요
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {available.map((p) => (
             <DraggableChip key={p.id} player={p} />
           ))}
@@ -133,46 +133,64 @@ function TeamColumn({
     <div
       ref={setNodeRef}
       className={cx(
-        'flex flex-col gap-1.5 rounded-2xl bg-white p-2 ring-1',
-        isOver ? 'ring-2 ring-brand-600' : 'ring-slate-200',
+        'flex flex-col gap-1.5 rounded-[14px] border p-3 transition-colors',
+        isOver ? 'border-brand-700 bg-brand-50' : 'border-slate-200 bg-slate-50',
       )}
     >
-      <p className="px-1 text-sm font-black">
-        {team.name}팀 <span className="font-normal text-slate-500">{picks.length}명</span>
+      <p className="flex items-baseline justify-between border-b border-slate-200 pb-2">
+        <span className="text-[17px] font-black">{team.name}팀</span>
+        <span className="text-xs text-slate-500">{picks.length}명</span>
       </p>
-      <ol className="flex flex-col gap-1">
+      <ol className="flex flex-col gap-1.5">
         {picks.map((pid, i) => {
           const isCaptain = pid === team.captain_player_id
-          return (
-            <li key={pid} className="flex min-h-10 items-center gap-1 rounded-lg bg-slate-50 px-2 text-sm">
-              <span className="w-5 text-xs text-slate-400">{i + 1}</span>
-              <span className="flex-1 truncate font-semibold">{playerById.get(pid)?.name}</span>
-              {isCaptain ? (
-                <span className="text-[11px] font-bold text-brand-700">주장</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onRemove(pid)}
-                  aria-label={`${playerById.get(pid)?.name} 빼기`}
-                  className="h-8 w-8 rounded text-red-600 hover:bg-red-50"
-                >
-                  ✕
-                </button>
-              )}
+          return isCaptain ? (
+            <li
+              key={pid}
+              className="flex h-10 items-center gap-2 rounded-[10px] bg-brand-900 px-2.5 text-sm font-bold text-white"
+            >
+              <span className="rounded-md bg-accent-200 px-1.5 py-0.5 text-[11px] text-accent-900">주장</span>
+              <span className="truncate">{playerById.get(pid)?.name}</span>
+            </li>
+          ) : (
+            <li
+              key={pid}
+              className="grid h-10 grid-cols-[24px_minmax(0,1fr)_40px] items-center rounded-[10px] border border-slate-200 bg-white pl-2.5 text-sm font-bold"
+            >
+              <span className="tabular font-display text-base text-brand-700">{i + 1}</span>
+              <span className="truncate">{playerById.get(pid)?.name}</span>
+              <button
+                type="button"
+                onClick={() => onRemove(pid)}
+                aria-label={`${playerById.get(pid)?.name} 빼기`}
+                className="h-10 w-10 rounded-[10px] text-base font-normal text-slate-500 hover:bg-slate-100"
+              >
+                ×
+              </button>
             </li>
           )
         })}
       </ol>
-      <input
-        list={listId}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && commit()}
-        onBlur={commit}
-        placeholder="이름 입력"
-        aria-label={`${team.name}팀에 선수 추가`}
-        className="min-h-10 rounded-lg border border-dashed border-slate-300 px-2 text-sm outline-none focus:border-brand-600"
-      />
+      <div className="flex gap-1.5">
+        <input
+          list={listId}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && commit()}
+          onBlur={commit}
+          placeholder="이름 입력 또는 끌어 놓기"
+          aria-label={`${team.name}팀에 선수 추가`}
+          className="h-11 min-w-0 flex-1 rounded-[10px] border border-dashed border-brand-200 bg-white px-2.5 text-sm outline-none focus:border-brand-700"
+        />
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={commit}
+          className="h-11 shrink-0 rounded-[10px] bg-brand-50 px-3 text-[13px] font-bold text-brand-900 hover:bg-brand-100"
+        >
+          추가
+        </button>
+      </div>
       <datalist id={listId}>
         {available.map((p) => (
           <option key={p.id} value={p.name} />
@@ -191,8 +209,8 @@ function DraggableChip({ player }: { player: Player }) {
       {...listeners}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
       className={cx(
-        'inline-flex min-h-10 cursor-grab touch-none items-center rounded-full bg-accent-100 px-3 text-sm font-semibold ring-1 ring-accent-400',
-        isDragging && 'z-50 shadow-lg',
+        'inline-flex min-h-10 cursor-grab touch-none items-center rounded-full border border-slate-300 bg-white px-3.5 text-sm font-bold hover:border-brand-500',
+        isDragging && 'z-50 border-brand-700 shadow-lg',
       )}
     >
       {player.name}

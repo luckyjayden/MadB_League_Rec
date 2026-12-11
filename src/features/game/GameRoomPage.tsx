@@ -64,67 +64,125 @@ export function GameRoomPage() {
     !!g.black_team_id &&
     !!g.white_team_id
 
+  const recorderStatus = (s: Side) => {
+    const row = state?.sides.find((x) => x.side === s)
+    if (!row) return { text: '대기', live: false }
+    const who = row.recorder_player_id ? pname(row.recorder_player_id) : '기록자'
+    const me = row.recorder_user_id === userId ? ' · 나' : ''
+    if (row.finished_at) return { text: `${who}${me} 기록 종료`, live: false }
+    const online = state?.presence.some((p) => p.role === 'recorder' && p.side === s)
+    return online
+      ? { text: `● ${who}${me} 기록 중`, live: true }
+      : { text: `${who}${me} 연결 끊김`, live: false }
+  }
+  const roundTitle =
+    d.schedule.kind === 'playoff' ? '플레이오프' : `${d.schedule.round}라운드 ${d.schedule.day_index}일차`
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Link to="/schedule" className="text-sm text-brand-700">
-          ← 전체 일정
+    <div className="flex flex-col gap-3.5 pb-24 lg:pb-0">
+      <div className="flex items-center gap-1">
+        <Link
+          to="/"
+          aria-label="홈으로"
+          className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-700 hover:bg-brand-50"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M15 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-black">
-            {formatKoreanDate(d.schedule.game_date)} {gameKindLabel(g)}
-          </h1>
-          <GameStatusBadge status={g.status} />
-          <Badge>{g.quarters}쿼터</Badge>
-          {g.overtime_count > 0 && <Badge tone="yellow">연장 {g.overtime_count}회</Badge>}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-bold lg:text-xl lg:font-black">경기 룸 · {gameKindLabel(g)}</h1>
+            <GameStatusBadge status={g.status} />
+            {g.overtime_count > 0 && <Badge tone="yellow">연장 {g.overtime_count}회</Badge>}
+          </div>
+          <p className="text-xs text-slate-500 lg:text-sm">
+            {formatKoreanDate(d.schedule.game_date)} · {roundTitle} · {g.quarters}쿼터 경기
+            {d.schedule.venue ? ` · ${d.schedule.venue}` : ''}
+          </p>
         </div>
-        <p className="mt-1 text-sm text-slate-500">
-          기록 {teamName(teams, g.record_team_id)} · 심판 {teamName(teams, g.referee_team_id)}
-          {d.schedule.venue ? ` · ${d.schedule.venue}` : ''}
-        </p>
       </div>
 
       {/* 스코어보드 */}
-      <section className="rounded-2xl bg-slate-900 p-4 text-white" aria-label="스코어보드">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+      <section
+        className="rounded-2xl bg-brand-900 px-4 py-3.5 text-white lg:rounded-[20px] lg:px-7 lg:py-5"
+        aria-label="스코어보드"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-center">
           {(['black', 'white'] as const).map((side, i) => {
             const teamId = side === 'black' ? g.black_team_id : g.white_team_id
-            const forfeited = side === 'black' ? g.black_forfeit : g.white_forfeit
-            const score = totals ? teamLine(totals, teamId).points : 0
             const r = result(teamId)
             return (
-              <div key={side} className={cx(i === 1 && 'order-3')}>
-                <SideChip side={side} />
-                <p className="mt-1 truncate font-bold">{teamName(teams, teamId)}</p>
-                <p className="tabular text-5xl font-black">
-                  {g.status === 'forfeit' ? (forfeited ? '몰수' : '–') : score}
-                </p>
+              <div
+                key={side}
+                className={cx('flex min-w-0 flex-col items-center gap-1', i === 1 && 'order-3')}
+              >
+                <span
+                  className={cx(
+                    'rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                    side === 'black'
+                      ? 'border border-brand-300 bg-team-black text-white'
+                      : 'bg-white text-team-black',
+                  )}
+                >
+                  {sideLabel(side)}
+                </span>
+                <span className="max-w-full truncate text-lg font-black lg:text-2xl">
+                  {teamName(teams, teamId)}
+                </span>
                 {g.status === 'live' && totals && (
-                  <p className="text-xs text-slate-400">팀파울 {teamFouls(totals, teamId, quarter)}</p>
+                  <span className="text-xs text-brand-100">팀파울 {teamFouls(totals, teamId, quarter)}</span>
                 )}
                 {r && (
-                  <p className="mt-1 text-sm">
-                    <b className={r.result === 'W' ? 'text-accent-200' : 'text-slate-300'}>
+                  <span className="text-sm">
+                    <b className={r.result === 'W' ? 'text-accent-200' : 'text-brand-100'}>
                       {r.result === 'W' ? '승' : r.result === 'D' ? '무' : '패'}
                     </b>
                     {d.schedule.kind === 'regular' && (
-                      <span className="text-slate-400"> · 승점 {r.league_points}</span>
+                      <span className="text-brand-100"> · 승점 {r.league_points}</span>
                     )}
-                  </p>
+                  </span>
                 )}
-                {teamId && isDoublePoints(entriesOf(teamId).length) && (
-                  <div className="mt-1">
-                    <DoubleBadge />
-                  </div>
-                )}
+                {teamId && isDoublePoints(entriesOf(teamId).length) && <DoubleBadge />}
               </div>
             )
           })}
-          <div className="order-2 text-sm text-slate-400">
-            {g.status === 'live' ? (
-              <span className="font-bold text-red-400">LIVE · {quarterLabel(quarter, g.quarters)}</span>
+          <div className="order-2 flex flex-col items-center gap-0.5">
+            {g.status === 'live' && (
+              <span className="rounded-full bg-accent-200 px-2 py-0.5 text-[11px] font-black text-accent-900">
+                LIVE · {quarterLabel(quarter, g.quarters)}
+              </span>
+            )}
+            {g.status === 'scheduled' ? (
+              <span className="text-sm text-brand-100">vs</span>
             ) : (
-              'vs'
+              <span className="tabular font-display text-[52px] font-bold leading-none lg:text-[76px]">
+                {(['black', 'white'] as const).map((side, i) => {
+                  const teamId = side === 'black' ? g.black_team_id : g.white_team_id
+                  const forfeited = side === 'black' ? g.black_forfeit : g.white_forfeit
+                  const v =
+                    g.status === 'forfeit'
+                      ? forfeited
+                        ? '몰수'
+                        : '–'
+                      : totals
+                        ? teamLine(totals, teamId).points
+                        : 0
+                  return (
+                    <span key={side}>
+                      {i === 1 && <span className="mx-1.5 text-brand-300">:</span>}
+                      {v}
+                    </span>
+                  )
+                })}
+              </span>
             )}
           </div>
         </div>
@@ -133,49 +191,91 @@ export function GameRoomPage() {
             승부 자유투 승리: {teamName(teams, g.shootout_winner_team_id)}
           </p>
         )}
-        {g.status === 'live' && (
-          <div className="mt-3 flex flex-wrap justify-center gap-2 text-xs text-slate-300">
-            {(['black', 'white'] as const).map((s) => {
-              const row = state?.sides.find((x) => x.side === s)
-              const online = state?.presence.some((p) => p.role === 'recorder' && p.side === s)
-              return (
-                <span key={s} className="rounded-full bg-white/10 px-2 py-1">
-                  {sideLabel(s)} 기록자:{' '}
-                  {row ? (row.finished_at ? '기록 종료' : online ? '기록 중' : '연결 끊김') : '대기'}
-                </span>
-              )
-            })}
-          </div>
-        )}
       </section>
+
+      {/* 기록자 */}
+      <section className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
+        <h2 className="text-[15px] font-black">기록자</h2>
+        {(['black', 'white'] as const).map((s) => {
+          const st = recorderStatus(s)
+          return (
+            <div key={s} className="flex justify-between gap-2 text-sm">
+              <span>
+                {sideLabel(s)} · {teamName(teams, s === 'black' ? g.black_team_id : g.white_team_id)}
+              </span>
+              <span className={st.live ? 'font-bold text-brand-700' : 'text-slate-500'}>{st.text}</span>
+            </div>
+          )
+        })}
+        <p className="border-t border-slate-100 pt-1.5 text-xs text-slate-500">
+          기록 담당 {teamName(teams, g.record_team_id)} · 심판 {teamName(teams, g.referee_team_id)}
+        </p>
+      </section>
+
+      {/* 엔트리 */}
+      <div className="grid grid-cols-2 gap-2.5">
+        {(['black', 'white'] as const).map((side) => {
+          const teamId = side === 'black' ? g.black_team_id : g.white_team_id
+          const entries = entriesOf(teamId)
+          const double = !!teamId && isDoublePoints(entries.length)
+          return (
+            <section
+              key={side}
+              className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5"
+            >
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-[15px] font-black">
+                  {sideLabel(side)} · {teamName(teams, teamId)}
+                </h2>
+                <span className={cx('text-xs', double ? 'font-bold text-accent-800' : 'text-slate-500')}>
+                  엔트리 {entries.length}명{double && ' · 승점 2배'}
+                </span>
+              </div>
+              {entries.length === 0 ? (
+                <p className="text-sm text-slate-500">엔트리가 아직 제출되지 않았습니다.</p>
+              ) : (
+                <ol className="flex flex-col gap-1 text-sm">
+                  {entries.map((e) => (
+                    <li key={e.player_id} className="flex gap-2">
+                      <span className="tabular w-[18px] shrink-0 text-right font-bold text-brand-700">
+                        {e.entry_no}
+                      </span>
+                      <span className="truncate">{pname(e.player_id)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )
+        })}
+      </div>
 
       {/* 기록 시작 */}
       {canStart && (
-        <Card>
+        <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-4 pb-5 pt-3 lg:static lg:rounded-2xl lg:border lg:p-4">
           {mySide && g.status === 'live' ? (
             <Link
               to={`/games/${g.id}/record?side=${mySide.side}`}
-              className="block rounded-xl bg-brand-700 py-4 text-center text-lg font-bold text-white"
+              className="flex h-[54px] items-center justify-center rounded-[14px] bg-brand-700 text-[17px] font-bold text-white hover:bg-brand-800"
             >
               {sideLabel(mySide.side)} 기록 이어서 하기
             </Link>
           ) : (
             <>
               <Button
-                size="lg"
-                className="w-full"
+                className="h-[54px] w-full rounded-[14px] text-[17px]"
                 onClick={() => setStartOpen(true)}
                 disabled={!isToday && !isAdmin}
               >
                 기록 시작하기
               </Button>
               {typeof navigator !== 'undefined' && !('wakeLock' in navigator) && (
-                <p className="mt-2 text-center text-sm text-amber-700">
+                <p className="mt-2 text-center text-xs text-accent-800">
                   이 기기는 화면 꺼짐 방지를 지원하지 않습니다. 경기 중에는 설정에서 자동 잠금을 꺼 주세요.
                 </p>
               )}
               {!isToday && (
-                <p className="mt-2 text-center text-sm text-slate-500">
+                <p className="mt-2 text-center text-xs text-slate-500">
                   {isAdmin
                     ? '관리자는 경기 당일이 아니어도 시작할 수 있습니다.'
                     : '경기 당일에 기록을 시작할 수 있습니다.'}
@@ -183,7 +283,7 @@ export function GameRoomPage() {
               )}
             </>
           )}
-        </Card>
+        </div>
       )}
       {isAdmin && <AdminGameControls gameId={g.id} status={g.status} />}
 
@@ -361,41 +461,63 @@ function StartDialog({
   }
   return (
     <Dialog open={open} title="기록할 팀을 고르세요" onClose={onClose}>
-      <p className="mb-3 text-sm text-slate-500">
-        한 경기에는 팀당 기록자 1명이며 경기 중 교대하지 않습니다.
+      <p className="mb-3 text-[13px] text-slate-500">
+        한 경기에 팀당 기록자 1명이며, 경기 중 교대할 수 없어요. 기록지는 가로 전체화면으로 열려요.
       </p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-3">
         {(['black', 'white'] as const).map((side) => {
           const taken = sides.find((s) => s.side === side)
           const mine = taken?.recorder_user_id === userId
+          const blocked = !!taken && !mine
           const teamId = side === 'black' ? blackId : whiteId
+          const name = teamName(teams as never, teamId)
           return (
             <button
               key={side}
               type="button"
-              disabled={(!!taken && !mine) || busy !== null}
+              disabled={blocked || busy !== null}
               onClick={() => void choose(side)}
               className={cx(
-                'flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl p-3 ring-2 disabled:opacity-50',
-                side === 'black'
-                  ? 'bg-team-black text-white ring-slate-700'
-                  : 'bg-white text-slate-900 ring-slate-300',
+                'flex items-center justify-between rounded-[14px] p-4 text-left disabled:cursor-not-allowed',
+                blocked
+                  ? 'border border-slate-200 bg-slate-100 text-slate-500'
+                  : side === 'black'
+                    ? 'bg-team-black text-white hover:bg-slate-900'
+                    : 'border border-slate-900 bg-white text-slate-900 hover:bg-slate-50',
               )}
             >
-              <span className="text-sm opacity-80">{sideLabel(side)}</span>
-              <span className="text-lg font-black">{teamName(teams as never, teamId)}</span>
-              <span className="text-xs">
-                {busy === side
-                  ? '여는 중…'
-                  : taken
-                    ? mine
-                      ? '내가 기록 중 — 이어서'
-                      : `기록 중${taken.recorder_player_id ? ` (${pname(taken.recorder_player_id)})` : ''}`
-                    : '선택 가능'}
+              <span className="flex flex-col">
+                <span className={cx('text-xs', !blocked && side === 'black' && 'text-[#C9CFCB]')}>
+                  {sideLabel(side)}
+                </span>
+                <span className="text-lg font-black">
+                  {name}
+                  {!blocked && ' 기록하기'}
+                </span>
+              </span>
+              <span className="text-[13px] font-bold">
+                {busy === side ? (
+                  '여는 중…'
+                ) : blocked ? (
+                  `${taken.recorder_player_id ? pname(taken.recorder_player_id) : '다른 기록자'} 기록 중`
+                ) : mine ? (
+                  '내가 기록 중 · 이어서'
+                ) : (
+                  <span aria-hidden="true" className="text-[22px] font-normal">
+                    ›
+                  </span>
+                )}
               </span>
             </button>
           )
         })}
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-12 rounded-xl text-[15px] font-bold text-slate-500 hover:bg-slate-100"
+        >
+          취소
+        </button>
       </div>
       {error && (
         <div className="mt-3">

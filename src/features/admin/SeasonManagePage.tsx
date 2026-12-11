@@ -16,19 +16,15 @@ import {
   PageTitle,
   SelectField,
   TextField,
-  cx,
 } from '@/components/ui'
 import { GameStatusBadge, gameKindLabel, teamName } from '@/components/game'
 import { AdminGuard } from './AdminPages'
 import { DraftBoard, type DraftState } from './DraftBoard'
 import { SaturdayCalendar } from './SaturdayCalendar'
+import { StepNav } from './StepNav'
+import { SEASON_STEPS } from './steps'
 
-const TABS = [
-  { key: 'teams', label: '팀·주장' },
-  { key: 'draft', label: '드래프트' },
-  { key: 'schedule', label: '일정·대진' },
-  { key: 'settings', label: '설정' },
-] as const
+const TABS = SEASON_STEPS
 type TabKey = (typeof TABS)[number]['key']
 
 export function SeasonManagePage() {
@@ -57,23 +53,12 @@ export function SeasonManagePage() {
           >
             {bundle.data.season.name}
           </PageTitle>
-          <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                role="tab"
-                type="button"
-                aria-selected={tab === t.key}
-                onClick={() => setParams({ tab: t.key })}
-                className={cx(
-                  'min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold',
-                  tab === t.key ? 'bg-brand-700 text-white' : 'bg-white ring-1 ring-slate-200',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <StepNav
+            steps={TABS}
+            current={tab}
+            label="리그 관리 단계"
+            onSelect={(key) => setParams({ tab: key })}
+          />
           {tab === 'teams' && <TeamsTab bundle={bundle.data} />}
           {tab === 'draft' && <DraftTab bundle={bundle.data} onDone={() => setParams({ tab: 'schedule' })} />}
           {tab === 'schedule' && <ScheduleTab bundle={bundle.data} />}

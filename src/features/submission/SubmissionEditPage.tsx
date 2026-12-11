@@ -31,7 +31,6 @@ import {
   Forbidden,
   InlineAlert,
   LoadingBlock,
-  PageTitle,
   SelectField,
   cx,
 } from '@/components/ui'
@@ -105,6 +104,7 @@ function SubmissionEditor({
   const [form, setForm] = useState<SubmissionForm>(() => formFromDetail(detail, teamId))
   const [editing, setEditing] = useState<{ gameId: string; quarter: number } | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const [gameTab, setGameTab] = useState(0)
   const save = useRpc<{ p_schedule_id: string; p_team_id: string; p_payload: unknown; p_submit: boolean }>(
     'save_submission',
   )
@@ -163,16 +163,50 @@ function SubmissionEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-28">
-      <div>
-        <Link to="/submit" className="text-sm text-brand-700">
-          ← 제출서 목록
-        </Link>
-        <PageTitle
-          sub={`${schedule.kind === 'playoff' ? '플레이오프' : `${schedule.round}라운드 ${schedule.day_index}일차`} · 마감 ${formatDeadline(new Date(schedule.submission_deadline_at))}`}
-        >
-          {myTeamName}팀 제출서 · {formatKoreanDate(schedule.game_date)}
-        </PageTitle>
+    <div className="flex flex-col gap-3.5 pb-28">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-1">
+          <Link
+            to="/submit"
+            aria-label="제출서 목록으로"
+            className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-brand-700 hover:bg-brand-50"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M15 5l-7 7 7 7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold lg:text-xl lg:font-black">제출서 · {myTeamName}팀</h1>
+            <p className="text-xs text-slate-500 lg:text-sm">
+              {formatKoreanDate(schedule.game_date)} ·{' '}
+              {schedule.kind === 'playoff'
+                ? '플레이오프'
+                : `${schedule.round}라운드 ${schedule.day_index}일차`}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-[14px] bg-accent-100 px-3.5 py-3 text-accent-950">
+          <span className="text-xs">마감 {formatDeadline(new Date(schedule.submission_deadline_at))}</span>
+          <span className="text-[15px] font-bold">
+            {myTeamName}팀 경기:{' '}
+            {myGames.length
+              ? myGames
+                  .map((g) => {
+                    const mine = g.black_team_id === teamId ? 'black' : 'white'
+                    const opp = mine === 'black' ? g.white_team_id : g.black_team_id
+                    return `${gameKindLabel(g)} ${mine === 'black' ? '블랙' : '화이트'} vs ${teamName(teams as never, opp)} (${g.quarters}Q)`
+                  })
+                  .join(' · ')
+              : '없음'}
+          </span>
+        </div>
         <div className="flex flex-wrap gap-2">
           {sub?.status === 'submitted' ? (
             <Badge tone="green">제출 완료</Badge>
@@ -207,9 +241,14 @@ function SubmissionEditor({
 
       <fieldset disabled={locked || (started && !isAdmin)} className="flex flex-col gap-4">
         {/* 1. 참석자 */}
-        <Card title={`1. 참석자 (${form.attendees.length}명)`}>
-          <p className="mb-2 text-sm text-slate-500">당일 참석하는 팀원 전체를 고르세요.</p>
-          <div className="flex flex-wrap gap-2">
+        <Card
+          title="1 · 참석자"
+          action={
+            <span className="text-[13px] font-bold text-brand-700">{form.attendees.length}명 참석</span>
+          }
+        >
+          <p className="mb-2 text-xs text-slate-500">당일 참석하는 팀원 전체를 고르세요.</p>
+          <div className="flex flex-wrap gap-1.5">
             {roster.map((p) => {
               const on = form.attendees.includes(p)
               return (
@@ -219,8 +258,10 @@ function SubmissionEditor({
                   aria-pressed={on}
                   onClick={() => setForm((f) => toggleAttendee(f, p))}
                   className={cx(
-                    'min-h-11 rounded-full px-4 text-sm font-semibold ring-1',
-                    on ? 'bg-brand-700 text-white ring-brand-800' : 'bg-white ring-slate-300',
+                    'min-h-11 rounded-full border px-4 text-sm font-bold',
+                    on
+                      ? 'border-brand-700 bg-brand-700 text-white'
+                      : 'border-slate-300 bg-white text-slate-500 hover:border-brand-500',
                   )}
                 >
                   {on && '✓ '}
@@ -232,14 +273,17 @@ function SubmissionEditor({
         </Card>
 
         {/* 2. 엔트리 */}
-        <Card title={`2. 엔트리 순서 (${form.baseEntries.length}명)`}>
-          <p className="mb-2 text-sm text-slate-500">
-            참석자 중 경기를 뛰는 선수를 1번부터 넣으세요. 끌어서 순서를 바꿉니다. 참석했지만 뛰지 않는 사람은
-            넣지 않습니다.
+        <Card
+          title="2 · 엔트리 순서"
+          action={<span className="text-[13px] font-bold text-brand-700">{form.baseEntries.length}명</span>}
+        >
+          <p className="mb-2 text-xs text-slate-500">
+            상자를 끌어 놓으면 순서가 바뀌어요. 번호 순서대로 쿼터마다 다음 5명이 들어가요. 참석했지만 뛰지
+            않는 사람은 넣지 않습니다.
           </p>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={form.baseEntries} strategy={verticalListSortingStrategy}>
-              <ol className="flex flex-col gap-1.5">
+              <ol className="flex flex-col gap-1">
                 {form.baseEntries.map((p, i) => (
                   <SortableEntry
                     key={p}
@@ -259,14 +303,14 @@ function SubmissionEditor({
           </DndContext>
           {benchAttendees.length > 0 && (
             <div className="mt-3">
-              <p className="mb-1 text-xs font-bold text-slate-500">엔트리에 넣기</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="mb-1.5 text-xs text-slate-500">참석자 중 엔트리에 없는 선수 · 눌러서 추가</p>
+              <div className="flex flex-wrap gap-1.5">
                 {benchAttendees.map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setForm((f) => toggleEntry(f, p))}
-                    className="min-h-11 rounded-full bg-slate-100 px-4 text-sm font-semibold hover:bg-slate-200"
+                    className="min-h-11 rounded-full border border-dashed border-brand-700 bg-white px-3 text-[13px] font-bold text-brand-700 hover:bg-brand-50"
                   >
                     + {name(p)}
                   </button>
@@ -277,91 +321,138 @@ function SubmissionEditor({
         </Card>
 
         {/* 3. 경기별 */}
-        {derived.map((d) => {
-          const opponent = d.game.black_team_id === teamId ? d.game.white_team_id : d.game.black_team_id
-          return (
-            <Card
-              key={d.game.id}
-              title={
-                <span className="flex flex-wrap items-center gap-2">
-                  3. {gameKindLabel(d.game)} ({d.game.quarters}쿼터) vs {teamName(teams as never, opponent)}
-                  <span className="text-sm font-normal text-slate-500">엔트리 {d.entries.length}명</span>
-                  {d.doublePoints && <DoubleBadge />}
-                </span>
-              }
-            >
-              {form.baseEntries.length > 0 && (
-                <>
-                  <p className="mb-1 text-xs font-bold text-slate-500">이 경기에서 빠지는 선수 (지각·조퇴)</p>
-                  <div className="mb-3 flex flex-wrap gap-1.5">
-                    {form.baseEntries.map((p) => {
-                      const out = (form.excluded[d.game.id] ?? []).includes(p)
-                      return (
-                        <button
-                          key={p}
-                          type="button"
-                          aria-pressed={out}
-                          onClick={() => setForm((f) => toggleExcluded(f, d.game.id, p))}
-                          className={cx(
-                            'min-h-9 rounded-full px-3 text-xs font-semibold ring-1',
-                            out
-                              ? 'bg-red-100 text-red-800 ring-red-300 line-through'
-                              : 'bg-white ring-slate-300',
-                          )}
-                        >
-                          {name(p)}
-                        </button>
-                      )
-                    })}
+        {derived.length > 0 &&
+          (() => {
+            const d = derived[Math.min(gameTab, derived.length - 1)]!
+            const tabIdOf = (i: number) => `sub-game-tab-${i}`
+            return (
+              <Card title="3 · 경기별 쿼터 출전">
+                <div role="tablist" aria-label="경기 선택" className="mb-2.5 flex flex-wrap gap-1.5">
+                  {derived.map((x, i) => {
+                    const opp = x.game.black_team_id === teamId ? x.game.white_team_id : x.game.black_team_id
+                    const on = x.game.id === d.game.id
+                    return (
+                      <button
+                        key={x.game.id}
+                        id={tabIdOf(i)}
+                        type="button"
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => setGameTab(i)}
+                        className={cx(
+                          'h-10 rounded-full border px-3.5 text-[13px] font-bold',
+                          on
+                            ? 'border-brand-700 bg-brand-700 text-white'
+                            : 'border-slate-300 bg-white text-slate-900 hover:border-brand-500',
+                        )}
+                      >
+                        {gameKindLabel(x.game)} vs {teamName(teams as never, opp)} · {x.game.quarters}Q
+                      </button>
+                    )
+                  })}
+                </div>
+                <div
+                  role="tabpanel"
+                  aria-labelledby={tabIdOf(derived.indexOf(d))}
+                  className="flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span>
+                      이 경기 엔트리 <b>{d.entries.length}명</b>
+                    </span>
+                    {d.doublePoints ? (
+                      <DoubleBadge />
+                    ) : (
+                      <span className="text-xs text-slate-500">9명부터 승점 2배</span>
+                    )}
                   </div>
-                </>
-              )}
-              <table className="w-full text-sm">
-                <caption className="sr-only">쿼터별 출전 명단</caption>
-                <tbody>
-                  {d.lineups.map((ids, qi) => (
-                    <tr key={qi} className="border-b last:border-0">
-                      <th scope="row" className="w-14 py-2 text-left text-xs text-slate-500">
-                        {qi + 1}쿼터
-                      </th>
-                      <td className="py-2">
+                  {form.baseEntries.length > 0 && (
+                    <>
+                      <span className="text-xs text-slate-500">
+                        지각·조퇴로 이 경기에 못 뛰는 선수를 눌러 빼세요
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {form.baseEntries.map((p) => {
+                          const out = (form.excluded[d.game.id] ?? []).includes(p)
+                          return (
+                            <button
+                              key={p}
+                              type="button"
+                              aria-pressed={out}
+                              aria-label={`${name(p)} ${out ? '빠짐' : '출전'}`}
+                              onClick={() => setForm((f) => toggleExcluded(f, d.game.id, p))}
+                              className={cx(
+                                'min-h-11 rounded-full border px-3 text-[13px] font-bold',
+                                out
+                                  ? 'border-slate-300 bg-slate-100 text-slate-500 line-through'
+                                  : 'border-brand-700 bg-brand-50 text-brand-900',
+                              )}
+                            >
+                              {out ? '' : `${d.entries.indexOf(p) + 1} `}
+                              {name(p)}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </>
+                  )}
+                  <div className="mt-1 flex flex-col gap-1.5">
+                    {d.lineups.map((ids, qi) => (
+                      <div
+                        key={qi}
+                        className="grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-1.5"
+                        aria-label={`${qi + 1}쿼터 출전 명단`}
+                      >
+                        <span className="text-[13px] font-black text-brand-900">
+                          {qi + 1}Q
+                          {d.edited[qi] && (
+                            <span className="block text-[10px] font-bold text-accent-800">수정됨</span>
+                          )}
+                        </span>
                         {ids.length ? (
-                          ids.map((p) => `${d.entries.indexOf(p) + 1}.${name(p)}`).join(', ')
+                          <div className="grid grid-cols-5 gap-1">
+                            {ids.map((p) => (
+                              <span
+                                key={p}
+                                className="flex min-w-0 flex-col rounded-lg bg-brand-50 px-0.5 py-1 text-center leading-tight"
+                              >
+                                <span className="tabular font-display text-[17px] font-bold text-brand-700">
+                                  {d.entries.indexOf(p) + 1}
+                                </span>
+                                <span className="truncate text-[11px]">{name(p)}</span>
+                              </span>
+                            ))}
+                          </div>
                         ) : (
-                          <span className="text-slate-400">엔트리를 먼저 정하세요</span>
+                          <span className="text-[13px] text-slate-500">엔트리를 먼저 정하세요</span>
                         )}
-                        {d.edited[qi] && (
-                          <Badge tone="yellow" className="ml-1">
-                            수정됨
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="w-16 text-right">
-                        {d.entries.length > 0 && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                        {d.entries.length > 0 ? (
+                          <button
+                            type="button"
                             onClick={() => setEditing({ gameId: d.game.id, quarter: qi + 1 })}
+                            aria-label={`${qi + 1}쿼터 출전 명단 수정`}
+                            className="h-11 rounded-lg px-2 text-[13px] font-bold text-brand-700 hover:bg-brand-50"
                           >
                             수정
-                          </Button>
+                          </button>
+                        ) : (
+                          <span />
                         )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-2 text-xs text-slate-400">
-                두 번째 경기는 첫 경기 마지막 쿼터의 다음 번호부터 이어집니다. 연장 출전은 기록지에서
-                고릅니다.
-              </p>
-            </Card>
-          )
-        })}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    두 번째 경기는 첫 경기 마지막 쿼터의 다음 번호부터 이어집니다. 연장 출전은 기록지에서
+                    고릅니다.
+                  </p>
+                </div>
+              </Card>
+            )
+          })()}
 
         {/* 4. 담당 */}
         {(duty.recordGame || duty.refereeGame) && (
-          <Card title="4. 기록·심판 담당">
+          <Card title="4 · 기록·심판 담당">
             <div className="grid gap-4 sm:grid-cols-2">
               {duty.recordGame && (
                 <div className="flex flex-col gap-2">
@@ -421,7 +512,7 @@ function SubmissionEditor({
       </fieldset>
 
       {/* 하단 고정 저장 바 */}
-      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur">
+      <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex-1 text-sm">
             {save.error ? (
@@ -449,6 +540,7 @@ function SubmissionEditor({
               </Button>
             )}
             <Button
+              className="min-h-14 flex-1 rounded-[14px] text-[17px] sm:flex-none sm:px-8"
               disabled={locked || issues.length > 0}
               loading={save.isPending}
               onClick={() => submit(true)}
@@ -496,8 +588,8 @@ function SortableEntry({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx(
-        'flex min-h-12 items-center gap-2 rounded-xl bg-white px-2 ring-1 ring-slate-200',
-        isDragging && 'z-10 shadow-lg ring-brand-500',
+        'flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 pl-1',
+        isDragging && 'z-10 border-brand-500 bg-white shadow-lg',
       )}
     >
       <button
@@ -505,12 +597,21 @@ function SortableEntry({
         {...attributes}
         {...listeners}
         aria-label={`${label} 순서 끌기`}
-        className="grid h-11 w-9 cursor-grab touch-none place-items-center text-slate-400"
+        className="grid h-11 w-8 cursor-grab touch-none place-items-center"
       >
-        ⠿
+        <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true" className="fill-slate-400">
+          <circle cx="4" cy="4" r="1.6" />
+          <circle cx="10" cy="4" r="1.6" />
+          <circle cx="4" cy="10" r="1.6" />
+          <circle cx="10" cy="10" r="1.6" />
+          <circle cx="4" cy="16" r="1.6" />
+          <circle cx="10" cy="16" r="1.6" />
+        </svg>
       </button>
-      <span className="w-7 text-center font-black text-brand-700">{index + 1}</span>
-      <span className="flex-1 font-semibold">{label}</span>
+      <span className="tabular w-6 text-center font-display text-xl font-bold text-brand-700">
+        {index + 1}
+      </span>
+      <span className="flex-1 text-sm font-bold">{label}</span>
       <button
         type="button"
         onClick={() => onMove(-1)}
@@ -531,9 +632,9 @@ function SortableEntry({
         type="button"
         onClick={onRemove}
         aria-label={`${label} 엔트리에서 빼기`}
-        className="h-11 w-9 rounded-lg text-red-600 hover:bg-red-50"
+        className="h-11 w-11 rounded-lg text-lg text-slate-500 hover:bg-slate-100"
       >
-        ✕
+        ×
       </button>
     </li>
   )

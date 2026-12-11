@@ -31,8 +31,8 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           orientation: 'any',
-          background_color: '#ffffff',
-          theme_color: '#15803d',
+          background_color: '#f7f6ef',
+          theme_color: '#157a45',
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -46,6 +46,17 @@ export default defineConfig(({ mode }) => {
           // 로컬 모드용 PGlite 자산(수 MB)은 미리 캐시하지 않는다
           globIgnores: ['**/pglite*', '**/*.wasm', '**/*.data', '**/*.tar.gz'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          // 웹 글꼴은 처음 받은 뒤 캐시해 오프라인에서도 같은 모양을 유지한다(없으면 시스템 글꼴로 대체)
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'google-fonts',
+                expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              },
+            },
+          ],
         },
       }),
     ],

@@ -1,24 +1,44 @@
 @import 'tailwindcss';
 
-/* 브랜드: 메인 초록, 보조 연한 노랑 (정의서 1장) */
+/* 브랜드: 메인 초록, 보조 연한 노랑 (정의서 1장) — 디자인 캔버스 "Mad.B 리그 기록 시스템 프로토타입" 값 */
 @theme {
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-200: #bbf7d0;
-  --color-brand-500: #22c55e;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #15803d;
-  --color-brand-800: #166534;
-  --color-brand-900: #14532d;
-  --color-accent-50: #fefce8;
-  --color-accent-100: #fef9c3;
-  --color-accent-200: #fef08a;
-  --color-accent-400: #facc15;
-  --color-team-black: #1f2937;
-  --color-team-white: #f8fafc;
+  --color-brand-50: #e6f2ea;
+  --color-brand-100: #cfe6d8;
+  --color-brand-200: #9ab8a6;
+  --color-brand-300: #7fa88f;
+  --color-brand-500: #4e8a69;
+  --color-brand-600: #1e8a50;
+  --color-brand-700: #157a45;
+  --color-brand-800: #0f6538;
+  --color-brand-900: #0d4f2c;
+  --color-accent-50: #fffbe0;
+  --color-accent-100: #fff3b5;
+  --color-accent-200: #fff3b5;
+  --color-accent-400: #f2c230;
+  --color-accent-800: #6b4e00;
+  --color-accent-900: #4a3a00;
+  --color-accent-950: #3d3000;
+  --color-team-black: #111111;
+  --color-team-white: #ffffff;
+
+  /* 중립색: 디자인의 초록빛 회색 계열로 slate 전체를 대체한다 */
+  --color-slate-50: #f7f6ef;
+  --color-slate-100: #eef0ea;
+  --color-slate-200: #e3e6df;
+  --color-slate-300: #d5dad2;
+  --color-slate-400: #9aa39d;
+  --color-slate-500: #56635b;
+  --color-slate-600: #4a564f;
+  --color-slate-700: #3a4a41;
+  --color-slate-800: #24302a;
+  --color-slate-900: #16211b;
+  --color-slate-950: #0e1712;
+
   --font-sans:
-    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
-    'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+    'Noto Sans KR', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  /* 숫자·워드마크용 */
+  --font-display: 'Barlow Condensed', 'Noto Sans KR', system-ui, sans-serif;
 }
 
 :root {
@@ -30,8 +50,8 @@ html,
 body,
 #root {
   min-height: 100%;
-  background: #f8faf8;
-  color: #0f172a;
+  background: #f7f6ef;
+  color: #16211b;
 }
 
 body {

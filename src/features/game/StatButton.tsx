@@ -64,14 +64,12 @@ export const StatButton = memo(function StatButton({
       disabled={disabled}
       aria-label={`${label} ${value}. 탭하면 1 증가, 길게 누르면 1 감소`}
       className={cx(
-        'relative flex h-full min-h-11 w-full min-w-11 touch-none items-center justify-center overflow-hidden rounded-lg text-2xl font-black ring-1 transition-colors duration-75 outline-none focus-visible:ring-2 focus-visible:ring-brand-600',
-        pressing || flash === 'up'
-          ? 'bg-brand-700 text-white ring-brand-800'
+        'relative flex h-full min-h-11 w-full min-w-0 touch-none items-center justify-center overflow-hidden rounded-[10px] border font-display text-[28px] font-bold transition-colors duration-75 outline-none focus-visible:ring-2 focus-visible:ring-brand-600',
+        flash === 'up'
+          ? 'border-brand-700 bg-brand-700 text-white'
           : flash === 'down'
-            ? 'bg-red-600 text-white ring-red-700'
-            : value > 0
-              ? 'bg-brand-50 text-slate-900 ring-brand-200'
-              : 'bg-white text-slate-400 ring-slate-200',
+            ? 'border-red-700 bg-red-600 text-white'
+            : 'border-slate-300 bg-white text-slate-900',
         disabled && 'opacity-40',
       )}
       onPointerDown={(e) => {
@@ -108,7 +106,7 @@ export const StatButton = memo(function StatButton({
       {pressing && (
         <span
           aria-hidden="true"
-          className="press-gauge absolute inset-0 bg-red-500/80"
+          className="press-gauge absolute inset-0 bg-accent-400"
           style={{ ['--press-ms' as string]: `${LONG_PRESS_MS}ms` }}
         />
       )}

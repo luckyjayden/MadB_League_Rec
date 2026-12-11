@@ -34,37 +34,74 @@ export function Layout() {
   )
 }
 
+const TOP_NAV: MenuItem[] = [
+  { to: '/', label: '홈' },
+  { to: '/schedule', label: '전체 일정' },
+  { to: '/standings', label: '순위' },
+]
+
+function Wordmark({ className }: { className?: string }) {
+  return <span className={cx('font-display font-bold tracking-wide', className)}>Mad.B</span>
+}
+
 function Header({ onMenu }: { onMenu: () => void }) {
   const backend = useBackend()
+  const { userId } = useAuth()
+  const season = useCurrentSeason()
   return (
-    <header className="safe-top sticky top-0 z-30 bg-brand-700 text-white shadow">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 font-black tracking-tight" aria-label="홈으로">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-200 text-sm text-brand-800">
-            M
-          </span>
-          <span className="text-lg">{getEnv().appName}</span>
+    <header className="safe-top sticky top-0 z-30 bg-brand-700 text-white">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-x-2.5 sm:gap-x-4 py-2.5 pl-4 pr-3 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center" aria-label={`${getEnv().appName} 홈으로`}>
+          <Wordmark className="text-[30px] leading-none text-white lg:text-[34px]" />
         </Link>
-        <div className="flex items-center gap-2">
-          {backend.mode === 'local' && (
-            <span
-              className="rounded-full bg-accent-200 px-2 py-0.5 text-xs font-bold text-brand-900"
-              title="브라우저 안 예시 데이터로 실행 중"
-            >
-              로컬 모드
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={onMenu}
-            aria-label="전체 메뉴 열기"
-            className="grid h-11 w-11 place-items-center rounded-xl hover:bg-brand-800"
+        {season.data && (
+          <span className="min-w-0 truncate rounded-full bg-accent-200 px-2.5 py-1 text-xs font-bold text-accent-900 lg:text-[13px]">
+            {season.data.name}
+          </span>
+        )}
+        {backend.mode === 'local' && (
+          <span
+            className="hidden shrink-0 rounded-full border border-white/50 sm:inline-block px-2 py-0.5 text-[11px] font-bold text-white"
+            title="브라우저 안 예시 데이터로 실행 중"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
+            로컬 모드
+          </span>
+        )}
+        <nav aria-label="주요 메뉴" className="ml-auto hidden items-center gap-1 lg:flex">
+          {TOP_NAV.map((it) => (
+            <NavLink
+              key={it.to}
+              to={it.to}
+              end={it.to === '/'}
+              className={({ isActive }) =>
+                cx(
+                  'rounded-lg px-3 py-2.5 text-[15px] hover:bg-brand-800',
+                  isActive ? 'font-bold text-white' : 'font-medium text-[#D8EDE0]',
+                )
+              }
+            >
+              {it.label}
+            </NavLink>
+          ))}
+        </nav>
+        {!userId && (
+          <Link
+            to="/login"
+            className="hidden rounded-[10px] bg-white px-4 py-2.5 text-sm font-bold text-brand-700 lg:block"
+          >
+            로그인
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label="전체 메뉴 열기"
+          className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-brand-800 lg:ml-0"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
     </header>
   )
@@ -72,9 +109,10 @@ function Header({ onMenu }: { onMenu: () => void }) {
 
 function Footer() {
   return (
-    <footer className="safe-bottom border-t border-slate-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-slate-500 sm:px-6">
-        Mad.B 농구 리그 기록 관리 시스템
+    <footer className="safe-bottom border-t border-slate-200">
+      <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 pb-7 pt-5 sm:px-6 lg:flex-row lg:items-baseline lg:gap-3">
+        <Wordmark className="text-xl text-brand-700 lg:text-[22px]" />
+        <span className="text-xs text-slate-500">Mad.B 농구 리그 기록 관리 시스템</span>
       </div>
     </footer>
   )
@@ -126,7 +164,20 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
           open ? 'translate-x-0' : 'translate-x-full',
         )}
       >
-        <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex items-center justify-between px-5 pt-3">
+          <Wordmark className="text-[26px] text-brand-700" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="메뉴 닫기"
+            className="grid h-11 w-11 place-items-center rounded-xl hover:bg-slate-100"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="border-b border-slate-200 px-5 pb-3">
           <div>
             <p className="font-bold">{userId ? (profile?.display_name ?? '로그인됨') : '방문자'}</p>
             <p className="text-xs text-slate-500">
@@ -139,16 +190,8 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
                 .join(' · ') || (userId ? '선수' : '로그인하면 역할별 메뉴가 보입니다')}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="메뉴 닫기"
-            className="grid h-11 w-11 place-items-center rounded-xl hover:bg-slate-100"
-          >
-            ✕
-          </button>
         </div>
-        <MenuSection items={common} />
+        <MenuSection title="메뉴" items={common} />
         {captain.length > 0 && <MenuSection title="주장" items={captain} />}
         {admin.length > 0 && <MenuSection title="관리자" items={admin} />}
         <div className="mt-auto border-t px-4 py-3">
@@ -189,8 +232,8 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 function MenuSection({ title, items }: { title?: string; items: MenuItem[] }) {
   return (
-    <div className="border-b px-2 py-2">
-      {title && <p className="px-2 pb-1 pt-2 text-xs font-bold text-slate-400">{title}</p>}
+    <div className="px-2 pt-2">
+      {title && <p className="px-3 pb-1 pt-2 text-xs text-slate-500">{title}</p>}
       <ul>
         {items.map((it) => (
           <li key={it.to + it.label}>
@@ -199,8 +242,8 @@ function MenuSection({ title, items }: { title?: string; items: MenuItem[] }) {
               end={it.to === '/' || it.to === '/admin'}
               className={({ isActive }) =>
                 cx(
-                  'flex min-h-11 items-center rounded-lg px-3 text-[15px]',
-                  isActive ? 'bg-brand-50 font-bold text-brand-800' : 'hover:bg-slate-100',
+                  'flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium',
+                  isActive ? 'bg-brand-50 font-bold text-brand-900' : 'text-slate-900 hover:bg-slate-100',
                 )
               }
             >

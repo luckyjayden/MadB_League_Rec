@@ -19,10 +19,10 @@ export function SideChip({ side, className }: { side: Side; className?: string }
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-bold ring-1',
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1',
         side === 'black'
-          ? 'bg-team-black text-white ring-slate-700'
-          : 'bg-team-white text-slate-900 ring-slate-300',
+          ? 'bg-team-black text-white ring-brand-300'
+          : 'bg-team-white text-team-black ring-slate-300',
         className,
       )}
     >
@@ -31,9 +31,9 @@ export function SideChip({ side, className }: { side: Side; className?: string }
   )
 }
 
-const STATUS: Record<GameStatus, { label: string; tone: 'slate' | 'red' | 'green' | 'yellow' }> = {
+const STATUS: Record<GameStatus, { label: string; tone: 'slate' | 'live' | 'green' | 'yellow' }> = {
   scheduled: { label: '예정', tone: 'slate' },
-  live: { label: 'LIVE', tone: 'red' },
+  live: { label: 'LIVE', tone: 'live' },
   finalized: { label: '확정', tone: 'green' },
   forfeit: { label: '몰수', tone: 'yellow' },
 }
@@ -42,7 +42,9 @@ export function GameStatusBadge({ status }: { status: GameStatus }) {
   const s = STATUS[status]
   return (
     <Badge tone={s.tone}>
-      {status === 'live' && <span className="live-dot h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />}
+      {status === 'live' && (
+        <span className="live-dot h-1.5 w-1.5 rounded-full bg-accent-200" aria-hidden="true" />
+      )}
       {s.label}
     </Badge>
   )
@@ -50,7 +52,7 @@ export function GameStatusBadge({ status }: { status: GameStatus }) {
 
 export function DoubleBadge() {
   return (
-    <Badge tone="yellow" className="ring-1 ring-accent-400">
+    <Badge tone="yellow" className="font-black">
       승점 2배
     </Badge>
   )

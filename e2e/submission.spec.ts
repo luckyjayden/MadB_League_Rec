@@ -30,7 +30,7 @@ test('마감 후 주장은 수정할 수 없고, 관리자가 그 일정을 열�
   // 참석자 한 명 빼고 다시 제출
   const chips = page
     .locator('section')
-    .filter({ hasText: '1. 참석자' })
+    .filter({ hasText: '1 · 참석자' })
     .getByRole('button', { pressed: true })
   const before = await chips.count()
   await chips.last().click()
@@ -54,7 +54,7 @@ test('관리자는 마감과 관계없이 대리 제출할 수 있고, 엔트리
   await page.goto(`/submit/${g.scheduleId}?team=${teamId}`)
   await expect(page.getByText('관리자 대리 작성')).toBeVisible()
   // 참석자 전원 + 엔트리 전원
-  const attendeeCard = page.locator('section').filter({ hasText: '1. 참석자' })
+  const attendeeCard = page.locator('section').filter({ hasText: '1 · 참석자' })
   for (const chip of await attendeeCard.getByRole('button', { pressed: false }).all()) await chip.click()
   for (const add of await page.getByRole('button', { name: /^\+ / }).all()) await add.click()
   await expect(page.getByText('승점 2배').first()).toBeVisible()

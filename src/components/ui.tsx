@@ -11,7 +11,7 @@ const VARIANTS: Record<Variant, string> = {
   secondary: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50 disabled:text-slate-400',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-slate-300',
   ghost: 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400',
-  accent: 'bg-accent-200 text-slate-900 hover:bg-accent-400 disabled:bg-slate-200',
+  accent: 'bg-accent-200 text-accent-950 hover:bg-accent-400 disabled:bg-slate-200',
 }
 
 export function Button({
@@ -32,7 +32,7 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
         size === 'sm' && 'min-h-9 px-3 text-sm',
         size === 'md' && 'px-4 text-[15px]',
         size === 'lg' && 'min-h-14 px-6 text-lg',
@@ -58,10 +58,12 @@ export function Card({
   className?: string
 }) {
   return (
-    <section className={cx('rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200', className)}>
+    <section
+      className={cx('rounded-2xl border border-slate-200 bg-white p-4 lg:rounded-[18px] lg:p-5', className)}
+    >
       {(title || action) && (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-base font-bold text-slate-900">{title}</h2>}
+        <header className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+          {title && <h2 className="text-[17px] font-black text-slate-900 lg:text-lg">{title}</h2>}
           {action}
         </header>
       )}
@@ -76,16 +78,17 @@ export function Badge({
   className,
 }: {
   children: ReactNode
-  tone?: 'slate' | 'green' | 'red' | 'yellow' | 'blue' | 'dark'
+  tone?: 'slate' | 'green' | 'red' | 'yellow' | 'blue' | 'dark' | 'live'
   className?: string
 }) {
   const tones = {
     slate: 'bg-slate-100 text-slate-700',
     green: 'bg-brand-100 text-brand-800',
     red: 'bg-red-100 text-red-700',
-    yellow: 'bg-accent-100 text-yellow-900',
+    yellow: 'bg-accent-100 text-accent-900',
     blue: 'bg-sky-100 text-sky-800',
-    dark: 'bg-slate-800 text-white',
+    dark: 'bg-team-black text-white',
+    live: 'bg-brand-700 font-black text-white',
   }
   return (
     <span
@@ -169,7 +172,7 @@ export function FullScreenMessage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-brand-700 px-6 text-center text-white">
-      <div className="text-2xl font-black tracking-tight">Mad.B</div>
+      <div className="font-display text-4xl font-bold tracking-wide">Mad.B</div>
       {loading && <Spinner />}
       <p className="text-lg font-semibold">{title}</p>
       {body && <p className="max-w-sm text-sm text-brand-100">{body}</p>}
@@ -260,7 +263,7 @@ export function InlineAlert({
     error: 'bg-red-50 text-red-800 ring-red-200',
     info: 'bg-sky-50 text-sky-800 ring-sky-200',
     success: 'bg-brand-50 text-brand-800 ring-brand-200',
-    warn: 'bg-accent-50 text-yellow-900 ring-accent-200',
+    warn: 'bg-accent-100 text-accent-950 ring-accent-400/40',
   }
   return (
     <div

@@ -41,6 +41,13 @@ export function formatKoreanDate(isoDate: string): string {
   return `${m}월 ${d}일 (${WEEKDAYS[wd]})`
 }
 
+/** 짧은 날짜: "11/14 토" */
+export function formatShortDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const wd = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay()
+  return `${m}/${d} ${WEEKDAYS[wd]}`
+}
+
 export function formatDeadline(date: Date): string {
   const s = new Date(date.getTime() + SEOUL_OFFSET_MS)
   // 금요일 00:00은 "목요일 24:00"으로 표기한다
