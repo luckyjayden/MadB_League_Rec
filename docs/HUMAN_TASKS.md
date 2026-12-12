@@ -39,13 +39,13 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
 
 - 목적: 웹 배포
 - 사람의 작업:
-  1. ~~main 병합~~ — 2026-12-12 `8341fea`까지 main에 병합·push, Vercel 재배포 확인(https://madb-jet.vercel.app)
-  2. Vercel에서 저장소 Import(설정은 `vercel.json`이 지정)
-  3. Production·Preview 환경변수: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-  4. 배포 도메인 확정 → H-002의 카카오·Supabase 주소에 반영
+  1. ~~main 병합~~ — 2026-12-13까지 main에 병합·push, Vercel 자동 배포(https://madb-jet.vercel.app)
+  2. ~~Vercel에서 저장소 Import~~ — 완료
+  3. ~~Production 환경변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`~~ — 배포 번들이 운영 Supabase를 가리킴을 확인(Preview 환경변수는 Vercel에서 확인 필요)
+  4. 배포 도메인 확정(현재 https://madb-jet.vercel.app) → H-002의 카카오·Supabase 주소에 반영
 - Claude가 한 일: Vite 빌드·SPA rewrite·캐시/보안 헤더(`vercel.json`), PWA, 운영 빌드에서 로컬 모드 제거 확인, CI
 - 완료 확인: 배포 URL에서 공개 화면 접속, 카카오 로그인 후 `/auth/callback`을 거쳐 홈으로 돌아옴
-- 상태: NOT_STARTED
+- 상태: IN_PROGRESS — 배포·운영 환경변수 완료(2026-12-13 확인). 남은 일: 카카오 로그인 확인(H-002 이후)
 
 ### H-004 — 첫 관리자 지정
 
