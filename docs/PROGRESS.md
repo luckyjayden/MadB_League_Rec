@@ -7,7 +7,8 @@
 - 현재 단계: 0~6 개발 완료 — 외부 계정 연결(H-001~H-005)과 실제 시범 운영(H-007) 대기
 - 상태: DEV_COMPLETE · BLOCKED_EXTERNAL(배포·카카오 로그인·실제 Realtime·실기기)
 - 마지막 갱신: 2026-12-12
-- 현재 브랜치: `feat/design-refresh` (디자인 적용, 원격 push)
+- 현재 브랜치: `feat/design-refresh` = `main` (2026-12-12 병합·push, Vercel 배포 https://madb-jet.vercel.app 반영 확인)
+- 운영 상태(2026-12-12 확인): Supabase 마이그레이션 1~7만 적용, `admin-login` 함수 미배포, 카카오 공급자 꺼짐 → 아직 로그인 가능한 방법 없음
 - 마지막 커밋: `git log -1` 참고
 
 ## 단계 현황
