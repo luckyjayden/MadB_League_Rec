@@ -1,14 +1,22 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useDraftPicks, usePlayers, useRpc, useSeasonBundle, type SeasonBundle } from '@/application/queries'
 import type { Game, Schedule, Team } from '@/application/types'
-import { buildSeasonSchedule, requiredScheduleCount, type ScheduleInput } from '@/domain/schedule'
+import {
+  applySideSwaps,
+  buildSeasonSchedule,
+  previewSeasonSchedule,
+  requiredScheduleCount,
+  swapKey,
+  type ScheduleInput,
+} from '@/domain/schedule'
 import { formatDeadline, formatKoreanDate } from '@/domain/deadline'
 import { errorMessage } from '@/infrastructure/errors'
 import {
   Badge,
   Button,
   Card,
+  cx,
   Dialog,
   ErrorState,
   InlineAlert,
@@ -22,15 +30,17 @@ import { AdminGuard } from './AdminPages'
 import { DraftBoard, type DraftState } from './DraftBoard'
 import { SaturdayCalendar } from './SaturdayCalendar'
 import { StepNav } from './StepNav'
-import { SEASON_STEPS } from './steps'
+import { CREATE_STEPS, SETTINGS_TABS } from './steps'
 
-const TABS = SEASON_STEPS
-type TabKey = (typeof TABS)[number]['key']
+type CreateStep = (typeof CREATE_STEPS)[number]['key']
+type SettingsTab = (typeof SETTINGS_TABS)[number]['key']
 
+/**
+ * 준비 중(setup) 리그는 생성 과정(기본 정보 → 드래프트 → 일정)을 보여 주고,
+ * 일정을 만들어 생성이 끝난 리그는 리그 설정 화면을 보여 준다.
+ */
 export function SeasonManagePage() {
   const { seasonId } = useParams()
-  const [params, setParams] = useSearchParams()
-  const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'schedule') as TabKey
   const bundle = useSeasonBundle(seasonId)
 
   return (
@@ -39,33 +49,96 @@ export function SeasonManagePage() {
         <LoadingBlock />
       ) : bundle.error || !bundle.data ? (
         <ErrorState error={bundle.error ?? '리그를 찾을 수 없습니다'} />
+      ) : bundle.data.season.status === 'setup' ? (
+        <SeasonCreateFlow bundle={bundle.data} />
       ) : (
-        <>
-          <Link to="/admin/seasons" className="text-sm text-brand-700">
-            ← 시즌 목록
-          </Link>
-          <PageTitle
-            sub={
-              bundle.data.season.status === 'setup'
-                ? '준비 중 — 드래프트와 일정을 마치면 진행 중으로 바뀝니다'
-                : undefined
-            }
-          >
-            {bundle.data.season.name}
-          </PageTitle>
-          <StepNav
-            steps={TABS}
-            current={tab}
-            label="리그 관리 단계"
-            onSelect={(key) => setParams({ tab: key })}
-          />
-          {tab === 'teams' && <TeamsTab bundle={bundle.data} />}
-          {tab === 'draft' && <DraftTab bundle={bundle.data} onDone={() => setParams({ tab: 'schedule' })} />}
-          {tab === 'schedule' && <ScheduleTab bundle={bundle.data} />}
-          {tab === 'settings' && <SettingsTab bundle={bundle.data} />}
-        </>
+        <SeasonSettings bundle={bundle.data} />
       )}
     </AdminGuard>
+  )
+}
+
+// ── 리그 생성 과정 (2·3단계) ─────────────────────────────────────
+function SeasonCreateFlow({ bundle }: { bundle: SeasonBundle }) {
+  const [params, setParams] = useSearchParams()
+  const step = (CREATE_STEPS.find((t) => t.key === params.get('step'))?.key ?? 'draft') as CreateStep
+  const go = (key: string) => setParams({ step: key })
+  return (
+    <>
+      <PageTitle sub={`${bundle.season.name} · 일정까지 정하면 리그가 생성됩니다`}>새 리그 만들기</PageTitle>
+      <StepNav steps={CREATE_STEPS} current={step} onSelect={go} />
+      {step === 'teams' && (
+        <div className="flex flex-col gap-4">
+          <TeamsTab bundle={bundle} />
+          <StepFooter
+            onPrev={null}
+            hint="팀명과 주장을 확인하세요"
+            next={<Button onClick={() => go('draft')}>다음</Button>}
+          />
+        </div>
+      )}
+      {step === 'draft' && (
+        <DraftTab bundle={bundle} onDone={() => go('schedule')} onPrev={() => go('teams')} />
+      )}
+      {step === 'schedule' && <ScheduleCreator bundle={bundle} onPrev={() => go('draft')} />}
+    </>
+  )
+}
+
+function StepFooter({
+  onPrev,
+  hint,
+  next,
+}: {
+  onPrev: (() => void) | null
+  hint?: string
+  next?: ReactNode
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Button variant="secondary" disabled={!onPrev} onClick={() => onPrev?.()}>
+        이전
+      </Button>
+      {hint && <span className="text-center text-[13px] text-slate-500">{hint}</span>}
+      {next ?? <span />}
+    </div>
+  )
+}
+
+// ── 리그 설정 (생성 완료 후) ─────────────────────────────────────
+function SeasonSettings({ bundle }: { bundle: SeasonBundle }) {
+  const [params, setParams] = useSearchParams()
+  const tab = (SETTINGS_TABS.find((t) => t.key === params.get('tab'))?.key ?? 'schedule') as SettingsTab
+  return (
+    <>
+      <Link to="/admin/seasons" className="text-sm text-brand-700">
+        ← 시즌 목록
+      </Link>
+      <PageTitle sub={bundle.season.name}>리그 설정</PageTitle>
+      <div role="tablist" aria-label="리그 설정 항목" className="mb-5 flex flex-wrap gap-1.5">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={t.key === tab}
+            onClick={() => setParams({ tab: t.key })}
+            className={cx(
+              'min-h-11 rounded-full border px-4 text-sm font-bold',
+              t.key === tab
+                ? 'border-brand-700 bg-brand-700 text-white'
+                : 'border-slate-300 bg-white text-slate-900 hover:border-brand-500',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'schedule' && <ScheduleManager bundle={bundle} />}
+      {tab === 'teams' && <TeamsTab bundle={bundle} />}
+      {tab === 'draft' && <DraftTab bundle={bundle} />}
+      {tab === 'forfeit' && <ForfeitSettings bundle={bundle} />}
+    </>
   )
 }
 
@@ -132,7 +205,16 @@ function TeamEditor({
 }
 
 // ── 드래프트 ───────────────────────────────────────────────────
-function DraftTab({ bundle, onDone }: { bundle: SeasonBundle; onDone: () => void }) {
+function DraftTab({
+  bundle,
+  onDone,
+  onPrev,
+}: {
+  bundle: SeasonBundle
+  /** 생성 과정이면 저장 후 다음 단계로 */
+  onDone?: () => void
+  onPrev?: () => void
+}) {
   const draft = useDraftPicks(bundle.season.id)
   const players = usePlayers()
   const save = useRpc<{ p_season_id: string; p_picks: unknown }>('admin_save_draft')
@@ -147,105 +229,211 @@ function DraftTab({ bundle, onDone }: { bundle: SeasonBundle; onDone: () => void
   }, [bundle.teams, draft.data])
   if (draft.isLoading || players.isLoading) return <LoadingBlock />
   return (
-    <Card title="2단계 · 팀 드래프트 기록">
-      <p className="mb-3 text-sm text-slate-500">입력칸에 이름을 쳐도 되고, 아래 칩을 끌어 놓아도 됩니다.</p>
-      <DraftBoard
-        key={draft.dataUpdatedAt}
-        teams={bundle.teams}
-        players={players.data ?? []}
-        initial={initial}
-        saving={save.isPending}
-        error={save.error ? errorMessage(save.error) : null}
-        onSave={(state) =>
-          save.mutate(
-            {
-              p_season_id: bundle.season.id,
-              p_picks: bundle.teams.flatMap((t) =>
-                (state[t.id] ?? []).map((pid) => ({ team_id: t.id, player_id: pid })),
-              ),
-            },
-            { onSuccess: onDone },
-          )
-        }
-      />
-    </Card>
-  )
-}
-
-// ── 일정·대진 ──────────────────────────────────────────────────
-function ScheduleTab({ bundle }: { bundle: SeasonBundle }) {
-  if (bundle.schedules.length === 0) return <ScheduleCreator bundle={bundle} />
-  return <ScheduleManager bundle={bundle} />
-}
-
-function ScheduleCreator({ bundle }: { bundle: SeasonBundle }) {
-  const create = useRpc<{ p_season_id: string; p_items: ScheduleInput[] }>('admin_create_schedules')
-  const [dates, setDates] = useState<string[]>([])
-  const [venue, setVenue] = useState('')
-  const need = requiredScheduleCount(bundle.season.games_per_team)
-  const preview = useMemo(() => {
-    try {
-      return dates.length === need.total
-        ? buildSeasonSchedule(dates, bundle.season.games_per_team, venue || null)
-        : null
-    } catch {
-      return null
-    }
-  }, [dates, need.total, bundle.season.games_per_team, venue])
-  const slotName = (slot: string | null) => bundle.teams.find((t) => t.slot === slot)?.name ?? '미정'
-
-  return (
     <div className="flex flex-col gap-4">
-      <Card title="3단계 · 리그 일정">
-        <p className="mb-3 text-sm text-slate-600">
-          {bundle.season.rounds}라운드(팀당 {bundle.season.games_per_team}경기) + 플레이오프 → 필요한 일정{' '}
-          <b>{need.total}회</b> (정규 {need.regular}회 + 플레이오프 1회). 토요일을 {need.total}개 고르면
-          라운드 대진 템플릿대로 매치업과 기록·심판 담당 팀이 자동으로 정해집니다.
+      <Card title={onDone ? '2단계 · 팀 드래프트 기록' : '팀 드래프트 기록'}>
+        <p className="mb-3 text-sm text-slate-500">
+          입력칸에 이름을 쳐도 되고, 아래 칩을 끌어 놓아도 됩니다.
         </p>
-        <SaturdayCalendar selected={dates} max={need.total} onChange={setDates} />
-        <div className="mt-3">
-          <TextField label="장소 (선택)" value={venue} onChange={(e) => setVenue(e.target.value)} />
-        </div>
+        <DraftBoard
+          key={draft.dataUpdatedAt}
+          teams={bundle.teams}
+          players={players.data ?? []}
+          initial={initial}
+          saving={save.isPending}
+          error={save.error ? errorMessage(save.error) : null}
+          onSave={(state) =>
+            save.mutate(
+              {
+                p_season_id: bundle.season.id,
+                p_picks: bundle.teams.flatMap((t) =>
+                  (state[t.id] ?? []).map((pid) => ({ team_id: t.id, player_id: pid })),
+                ),
+              },
+              { onSuccess: onDone },
+            )
+          }
+        />
+        {!onDone && save.isSuccess && <InlineAlert tone="success">저장했습니다.</InlineAlert>}
       </Card>
-      {preview && (
-        <Card title="미리보기">
-          <ol className="flex flex-col gap-2 text-sm">
-            {preview.map((s) => (
-              <li key={s.seq} className="rounded-xl bg-slate-50 p-2">
-                <p className="font-bold">
-                  {formatKoreanDate(s.game_date)} ·{' '}
-                  {s.kind === 'playoff'
-                    ? '플레이오프 (3라운드 후 순위로 자동 배정)'
-                    : `${s.round}라운드 ${s.day_index}일차`}
-                </p>
-                {s.kind === 'regular' && (
-                  <p className="text-slate-600">
-                    {s.games
-                      .map(
-                        (g) =>
-                          `${g.game_no}경기 ${slotName(g.black)} vs ${slotName(g.white)} (기록 ${slotName(g.record)}·심판 ${slotName(g.referee)})`,
-                      )
-                      .join(' / ')}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-          {create.error && <InlineAlert>{errorMessage(create.error)}</InlineAlert>}
-          <div className="mt-3">
-            <Button
-              loading={create.isPending}
-              onClick={() => create.mutate({ p_season_id: bundle.season.id, p_items: preview })}
-            >
-              이 일정으로 만들기
-            </Button>
-          </div>
-        </Card>
-      )}
+      {onPrev && <StepFooter onPrev={onPrev} hint="드래프트를 저장하면 일정 단계로 넘어가요" />}
     </div>
   )
 }
 
+// ── 일정 만들기 (생성 3단계) ─────────────────────────────────────
+const SHORT_WEEKDAY = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))} (토)`
+
+function addDays(iso: string, days: number) {
+  const d = new Date(iso + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function ScheduleCreator({ bundle, onPrev }: { bundle: SeasonBundle; onPrev: () => void }) {
+  const navigate = useNavigate()
+  const create = useRpc<{ p_season_id: string; p_items: ScheduleInput[] }>('admin_create_schedules')
+  const [dates, setDates] = useState<string[]>([])
+  const [venue, setVenue] = useState('')
+  const [swaps, setSwaps] = useState<ReadonlySet<string>>(new Set())
+  const gpt = bundle.season.games_per_team
+  const need = requiredScheduleCount(gpt)
+  const preview = useMemo(() => applySideSwaps(previewSeasonSchedule(dates, gpt), swaps), [dates, gpt, swaps])
+  const full = dates.length === need.total
+  const slotName = (slot: string | null) => bundle.teams.find((t) => t.slot === slot)?.name ?? '미정'
+  const toggleSwap = (key: string) =>
+    setSwaps((s) => {
+      const n = new Set(s)
+      if (n.has(key)) n.delete(key)
+      else n.add(key)
+      return n
+    })
+  const fillBiweekly = () => {
+    const first = [...dates].sort()[0]
+    if (first) setDates(Array.from({ length: need.total }, (_, i) => addDays(first, 14 * i)))
+  }
+  const finish = () =>
+    create.mutate(
+      {
+        p_season_id: bundle.season.id,
+        p_items: applySideSwaps(buildSeasonSchedule(dates, gpt, venue || null), swaps),
+      },
+      { onSuccess: () => navigate('/') },
+    )
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card title="3단계 · 리그 일정">
+        <p className="-mt-1 mb-4 text-[13px] text-slate-500">
+          달력에서 토요일을 고르면 라운드 대진 템플릿대로 매치업이 채워져요. 생성한 뒤에도 리그 설정에서
+          수정할 수 있어요.
+        </p>
+        <div className="mb-5 flex flex-wrap gap-3 text-sm">
+          <span className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5">
+            <span className="text-slate-500">팀당 경기 수</span>
+            <b className="tabular font-display text-xl">{gpt}</b>
+          </span>
+          <span className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5">
+            <span className="text-slate-500">구성</span>
+            <b>{bundle.season.rounds}라운드 + 플레이오프</b>
+          </span>
+          <span className="flex items-center gap-2 rounded-xl bg-accent-100 px-3.5 py-2.5 text-accent-950">
+            필요한 일정{' '}
+            <b>
+              정규 {need.regular}회 + 플레이오프 1회 = {need.total}회
+            </b>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-start gap-5">
+          <div className="flex min-w-[300px] flex-[0_1_360px] flex-col gap-2.5">
+            <SaturdayCalendar selected={dates} max={need.total} onChange={setDates} />
+            <div className="flex flex-wrap gap-1.5">
+              <Button variant="secondary" size="sm" disabled={!dates.length} onClick={fillBiweekly}>
+                첫 날짜부터 격주로 채우기
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!dates.length}
+                onClick={() => {
+                  setDates([])
+                  setSwaps(new Set())
+                }}
+              >
+                비우기
+              </Button>
+            </div>
+            <TextField label="장소 (선택)" value={venue} onChange={(e) => setVenue(e.target.value)} />
+          </div>
+          <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-2.5">
+            <h3 className="text-sm font-black">
+              매치업 미리보기{' '}
+              <span className="text-xs font-normal text-slate-500">· 앞 팀이 블랙 · ⇄ 로 편 바꾸기</span>
+            </h3>
+            {preview.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-[13px] text-slate-500">
+                달력에서 첫 토요일을 고르세요
+              </p>
+            ) : (
+              <ol className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
+                {preview.map((s) => (
+                  <li
+                    key={s.seq}
+                    aria-label={`${formatKoreanDate(s.game_date)} 일정`}
+                    className={cx(
+                      'flex flex-col gap-1.5 rounded-xl p-3',
+                      s.kind === 'playoff' ? 'bg-accent-100' : 'border border-slate-200 bg-slate-50',
+                    )}
+                  >
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm font-black">{SHORT_WEEKDAY(s.game_date)}</span>
+                      <span className="text-xs font-bold text-brand-700">
+                        {s.kind === 'playoff' ? '플레이오프' : `${s.round}라운드 ${s.day_index}일차`}
+                      </span>
+                    </div>
+                    {s.kind === 'playoff'
+                      ? (
+                          [
+                            ['4강 1', '1위 vs 4위'],
+                            ['4강 2', '3위 vs 2위'],
+                            ['결승', '4강 승자끼리'],
+                          ] as const
+                        ).map(([label, text]) => (
+                          <div
+                            key={label}
+                            className="grid grid-cols-[44px_minmax(0,1fr)] items-center text-[13px]"
+                          >
+                            <span className="text-slate-500">{label}</span>
+                            <span className="font-bold">{text}</span>
+                          </div>
+                        ))
+                      : s.games.map((g) => {
+                          const key = swapKey(s.seq, g.game_no)
+                          return (
+                            <div
+                              key={g.game_no}
+                              className="grid grid-cols-[44px_minmax(0,1fr)_36px] items-center text-[13px]"
+                            >
+                              <span className="text-slate-500">{g.game_no}경기</span>
+                              <span className="font-bold">
+                                {slotName(g.black)} vs {slotName(g.white)} · {g.quarters}Q
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`${SHORT_WEEKDAY(s.game_date)} ${g.game_no}경기 블랙·화이트 바꾸기`}
+                                aria-pressed={swaps.has(key)}
+                                onClick={() => toggleSwap(key)}
+                                className={cx(
+                                  'h-9 w-9 rounded-md text-sm text-brand-700',
+                                  swaps.has(key) ? 'bg-brand-50 ring-1 ring-brand-500' : 'bg-slate-100',
+                                )}
+                              >
+                                ⇄
+                              </button>
+                            </div>
+                          )
+                        })}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      </Card>
+      {create.error && <InlineAlert>{errorMessage(create.error)}</InlineAlert>}
+      <StepFooter
+        onPrev={onPrev}
+        hint={full ? '일정이 모두 채워졌어요' : `일정 ${need.total - dates.length}회를 더 고르세요`}
+        next={
+          <Button disabled={!full} loading={create.isPending} onClick={finish}>
+            리그 생성 완료
+          </Button>
+        }
+      />
+    </div>
+  )
+}
+
+// ── 리그 설정: 일정·대진 ─────────────────────────────────────────
 function ScheduleManager({ bundle }: { bundle: SeasonBundle }) {
   const unlock = useRpc<{ p_schedule_id: string; p_unlocked: boolean }>('admin_set_schedule_unlock')
   const fill = useRpc<{ p_season_id: string; p_force: boolean }, { tied_rank: boolean }>(
@@ -515,8 +703,8 @@ function GameEditDialog({
   )
 }
 
-// ── 설정 ───────────────────────────────────────────────────────
-function SettingsTab({ bundle }: { bundle: SeasonBundle }) {
+// ── 리그 설정: 몰수 처리 값 (생성 때는 기본값을 쓴다) ─────────────
+function ForfeitSettings({ bundle }: { bundle: SeasonBundle }) {
   const save = useRpc<{ p_season_id: string; p_points: number; p_score: number; p_conceded: number }>(
     'admin_update_forfeit_settings',
   )

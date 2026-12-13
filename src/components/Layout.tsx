@@ -141,6 +141,7 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const admin: MenuItem[] = isAdmin
     ? [
         { to: '/admin', label: '관리자 홈' },
+        { to: '/admin/settings', label: '리그 설정' },
         { to: '/admin/seasons', label: '시즌 관리' },
         { to: '/admin/players', label: '선수단 관리' },
         { to: '/admin/accounts', label: '계정·권한' },

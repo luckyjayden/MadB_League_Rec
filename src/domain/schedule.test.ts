@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import {
   ROUND_TEMPLATE,
   buildSeasonSchedule,
+  previewSeasonSchedule,
+  applySideSwaps,
+  swapKey,
   requiredScheduleCount,
   isSaturday,
   TEAM_SLOTS,
@@ -102,6 +105,25 @@ describe('시즌 일정 생성', () => {
   it('날짜 수가 틀리거나 중복이면 거부한다', () => {
     expect(() => buildSeasonSchedule(dates.slice(1))).toThrow('날짜 10개')
     expect(() => buildSeasonSchedule([...dates.slice(1), dates[1]!])).toThrow('같은 날짜')
+  })
+
+  it('미리보기는 고른 날짜만큼 날짜순으로 채우고, 다 고르면 마지막이 플레이오프', () => {
+    const part = previewSeasonSchedule([dates[2]!, dates[0]!])
+    expect(part.map((i) => [i.seq, i.kind, i.round, i.day_index, i.game_date])).toEqual([
+      [1, 'regular', 1, 1, dates[0]],
+      [2, 'regular', 1, 2, dates[2]],
+    ])
+    expect(previewSeasonSchedule(dates.slice(0, 9)).every((i) => i.kind === 'regular')).toBe(true)
+    expect(previewSeasonSchedule(dates)).toEqual(buildSeasonSchedule(dates))
+  })
+
+  it('⇄로 바꾼 정규 경기만 블랙·화이트가 바뀌고 기록·심판 담당은 그대로', () => {
+    const items = buildSeasonSchedule(dates)
+    const swapped = applySideSwaps(items, new Set([swapKey(1, 3), swapKey(10, 1)]))
+    // 1라운드 1일차 3경기: C vs B · 기록 D · 심판 A
+    expect(swapped[0]!.games[2]).toMatchObject({ black: 'B', white: 'C', record: 'D', referee: 'A' })
+    expect(swapped[0]!.games[0]).toEqual(items[0]!.games[0])
+    expect(swapped[9]).toEqual(items[9])
   })
 
   it('토요일 판정', () => {

@@ -100,6 +100,8 @@ test('두 기록자가 실시간으로 기록하고, 오프라인 입력도 유�
   await black.getByRole('button', { name: '기록 종료' }).click()
   await black.getByRole('dialog').getByRole('button', { name: '종료하고 확정' }).click()
   await expect(black.getByRole('heading', { name: '상대 기록 종료 대기 중' })).toBeVisible()
+  await expect(black.getByRole('dialog').getByRole('button', { name: '나가기' })).toBeVisible()
+  await expect(black.getByText('기록 중 상태로 남습니다')).toBeVisible()
   await white.getByRole('button', { name: '기록 종료' }).click()
   await white.getByRole('dialog').getByRole('button', { name: '종료하고 확정' }).click()
   await expect(white.getByRole('heading', { name: '경기 확정' })).toBeVisible()

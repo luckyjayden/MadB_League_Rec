@@ -28,6 +28,7 @@ const AccountsPage = page(() => import('@/features/admin/AdminPages'), 'Accounts
 const SeasonsPage = page(() => import('@/features/admin/AdminPages'), 'SeasonsPage')
 const SeasonNewPage = page(() => import('@/features/admin/AdminPages'), 'SeasonNewPage')
 const SeasonManagePage = page(() => import('@/features/admin/SeasonManagePage'), 'SeasonManagePage')
+const LeagueSettingsPage = page(() => import('@/features/admin/AdminPages'), 'LeagueSettingsPage')
 
 function withSuspense(C: ComponentType) {
   return (
@@ -55,6 +56,7 @@ export const routes = [
       { path: '/admin/seasons', element: withSuspense(SeasonsPage) },
       { path: '/admin/seasons/new', element: withSuspense(SeasonNewPage) },
       { path: '/admin/seasons/:seasonId', element: withSuspense(SeasonManagePage) },
+      { path: '/admin/settings', element: withSuspense(LeagueSettingsPage) },
       { path: '/login', element: <LoginPage /> },
       { path: '/auth/callback', element: <AuthCallbackPage /> },
       { path: '/me', element: <MyPage /> },

@@ -64,6 +64,8 @@ export class RecorderEngine {
   private serverEvents = new Map<string, ServerStatEvent>()
   private serverOrder: string[] = []
   private pending: QueuedEvent[] = []
+  /** 이 기기의 기록 대기열 기기 ID (되돌리기 대상 판별) */
+  private deviceId: string | null = null
   private unsubscribe: (() => void) | null = null
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private retryIndex = 0
@@ -120,7 +122,10 @@ export class RecorderEngine {
   // ── 시작/종료 ────────────────────────────────────────────────
   async start(): Promise<void> {
     const { backend, gameId, side, userId } = this.opts
-    if (this.opts.queue) this.pending = await this.opts.queue.list(gameId)
+    if (this.opts.queue) {
+      this.deviceId = await this.opts.queue.deviceId()
+      this.pending = await this.opts.queue.list(gameId)
+    }
     const presence: PresenceMeta | undefined = userId
       ? { userId, role: side ? 'recorder' : 'viewer', side }
       : undefined
@@ -190,7 +195,12 @@ export class RecorderEngine {
   private mergeServerEvents(events: ServerStatEvent[]) {
     let changed = false
     for (const e of events) {
-      if (e.game_id !== this.opts.gameId || this.serverEvents.has(e.id)) continue
+      if (e.game_id !== this.opts.gameId) continue
+      if (this.serverEvents.has(e.id)) {
+        // 응답으로 먼저 넣은 내 입력은 서버 값(기록자·시각)으로 바꾸되 순서는 그대로 둔다
+        this.serverEvents.set(e.id, e)
+        continue
+      }
       this.serverEvents.set(e.id, e)
       this.serverOrder.push(e.id)
       changed = true
@@ -226,16 +236,21 @@ export class RecorderEngine {
     return true
   }
 
-  /** 실행 취소 대상: 이 기기에서 우리 팀에 입력한 마지막 유효 입력 */
+  /**
+   * 실행 취소 대상: 이 기기 또는 내 계정이 우리 팀에 입력한 마지막 유효 입력.
+   * 서버 반영(ACK) 뒤에도 같은 기준이어야 한다 — 대기열이 비면 판별이 바뀌어
+   * 방금 입력이 아니라 예전 입력을 되돌리던 오류가 있었다.
+   */
   undoTarget(): (ServerStatEvent | QueuedEvent) | null {
     const team = this.myTeamId
     if (!team) return null
-    const deviceIds = new Set(this.pending.map((p) => p.device_id))
+    const userId = this.opts.userId
     return findLastUndoable(
       this.state.events,
       (e) =>
         e.team_id === team &&
-        (deviceIds.has(e.device_id) || ('recorder_user_id' in e && e.recorder_user_id === this.opts.userId)),
+        ((this.deviceId !== null && e.device_id === this.deviceId) ||
+          (!!userId && 'recorder_user_id' in e && e.recorder_user_id === userId)),
     )
   }
 
@@ -306,7 +321,7 @@ export class RecorderEngine {
           done.push(e)
           if (ack.status === 'applied' || ack.status === 'duplicate') {
             if (!this.serverEvents.has(e.id) && ack.status === 'applied') {
-              this.serverEvents.set(e.id, { ...e })
+              this.serverEvents.set(e.id, { ...e, recorder_user_id: this.opts.userId })
               this.serverOrder.push(e.id)
             }
           } else {

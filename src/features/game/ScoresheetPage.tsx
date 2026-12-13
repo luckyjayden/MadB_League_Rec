@@ -504,9 +504,12 @@ function Scoresheet({
           game.status === 'finalized' ? (
             <Button onClick={() => navigate(`/games/${game.id}`)}>경기 결과 보기</Button>
           ) : finishedWaiting ? (
-            <Button variant="secondary" loading={busy} onClick={() => void run(() => engine.reopen())}>
-              기록 종료 취소하고 계속 기록
-            </Button>
+            <>
+              <Button variant="secondary" loading={busy} onClick={() => void run(() => engine.reopen())}>
+                기록 종료 취소하고 계속 기록
+              </Button>
+              <Button onClick={() => navigate(`/games/${game.id}`)}>나가기</Button>
+            </>
           ) : (
             <>
               <Button variant="secondary" onClick={() => setFinishOpen(false)}>
@@ -537,6 +540,9 @@ function Scoresheet({
         ) : finishedWaiting ? (
           <InlineAlert tone="info">
             우리 편 기록을 종료했습니다. 상대 기록자도 종료하면 경기가 확정됩니다.
+            <span className="mt-1 block">
+              지금 나가도 됩니다. 상대방이 기록을 종료하기 전까지 경기는 기록 중 상태로 남습니다.
+            </span>
           </InlineAlert>
         ) : (
           <>

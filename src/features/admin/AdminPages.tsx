@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useBackend } from '@/app/BackendContext'
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@/application/adminLogin'
@@ -22,7 +22,7 @@ import {
   TextField,
 } from '@/components/ui'
 import { StepNav } from './StepNav'
-import { SEASON_STEPS } from './steps'
+import { CREATE_STEPS } from './steps'
 
 export function AdminGuard({ children }: { children: ReactNode }) {
   const { isAdmin, loading, userId } = useAuth()
@@ -40,10 +40,11 @@ export function AdminHomePage() {
       <PageTitle sub="리그 운영 메뉴">관리자</PageTitle>
       <div className="grid gap-3 sm:grid-cols-2">
         <AdminLink
-          to="/admin/seasons"
-          title="시즌 관리"
-          body="리그 생성, 드래프트, 일정·대진, 마감 후 수정 권한, 몰수, 플레이오프, 설정"
+          to="/admin/settings"
+          title="리그 설정"
+          body="현재 리그의 일정·대진, 마감 후 수정 권한, 몰수, 플레이오프, 팀·주장, 몰수 처리 값"
         />
+        <AdminLink to="/admin/seasons" title="시즌 관리" body="새 리그 만들기, 지난 리그 보기" />
         <AdminLink
           to="/admin/players"
           title="선수단 관리"
@@ -377,6 +378,32 @@ export function AccountsPage() {
   )
 }
 
+/** 메뉴의 "리그 설정": 현재 리그의 설정 화면으로 보낸다 (리그가 없으면 시즌 관리) */
+export function LeagueSettingsPage() {
+  const season = useCurrentSeason()
+  return (
+    <AdminGuard>
+      {season.isLoading ? (
+        <LoadingBlock />
+      ) : season.error ? (
+        <ErrorState error={season.error} />
+      ) : season.data ? (
+        <Navigate to={`/admin/seasons/${season.data.id}`} replace />
+      ) : (
+        <EmptyState
+          title="리그가 없습니다"
+          body="시즌 관리에서 새 리그를 만들면 여기서 설정할 수 있어요."
+          action={
+            <Link to="/admin/seasons/new" className="font-bold text-brand-700">
+              새 리그 만들기
+            </Link>
+          }
+        />
+      )}
+    </AdminGuard>
+  )
+}
+
 // ── 시즌 목록·생성 1단계 ─────────────────────────────────────────
 export function SeasonsPage() {
   const seasons = useSeasons()
@@ -444,7 +471,7 @@ export function SeasonNewPage() {
   return (
     <AdminGuard>
       <PageTitle sub="리그 기본 정보 → 팀 드래프트 → 리그 일정">새 리그 만들기</PageTitle>
-      <StepNav steps={SEASON_STEPS} current="teams" />
+      <StepNav steps={CREATE_STEPS} current="teams" />
       <Card title="1단계 · 리그 이름, 팀명, 주장 4명">
         <div className="flex flex-col gap-4">
           <p className="-mt-1 text-[13px] text-slate-500">
@@ -498,7 +525,7 @@ export function SeasonNewPage() {
               onClick={() =>
                 create.mutate(
                   { p_name: name, p_team_names: teamNames, p_captain_ids: captains },
-                  { onSuccess: (id) => navigate(`/admin/seasons/${id}?tab=draft`) },
+                  { onSuccess: (id) => navigate(`/admin/seasons/${id}?step=draft`) },
                 )
               }
             >

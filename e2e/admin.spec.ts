@@ -11,7 +11,7 @@ test('선수 일괄 추가는 동명이인을 거부하고 구분 표시를 안�
   await expect(page.getByText(/이미 있는 이름이라 등록하지 않았습니다/)).toContainText('김민준')
 })
 
-test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 선택 시 템플릿대로 대진·담당 팀 자동 설정', async ({
+test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 선택·편 바꾸기 → 생성 완료 후 홈, 이후 리그 설정', async ({
   page,
 }) => {
   await ready(page)
@@ -52,13 +52,26 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
     picked++
   }
   await expect(page.getByText('10/10개 선택')).toBeVisible()
-  await expect(page.getByText('1경기 청룡 vs 백호 (기록 주작·심판 현무)').first()).toBeVisible()
-  await page.getByRole('button', { name: '이 일정으로 만들기' }).click()
+  // 미리보기: 날짜별 카드에 경기·쿼터, 마지막은 플레이오프
+  const firstCard = page.getByRole('listitem').filter({ hasText: '1라운드 1일차' })
+  await expect(firstCard).toContainText('청룡 vs 백호 · 4Q')
+  await expect(firstCard).toContainText('주작 vs 백호 · 2Q')
+  await expect(page.getByRole('listitem').filter({ hasText: '플레이오프' })).toContainText('1위 vs 4위')
+  // ⇄로 1라운드 1일차 3경기의 편을 바꾼다
+  await firstCard.getByRole('button', { name: /3경기 블랙·화이트 바꾸기/ }).click()
+  await expect(firstCard).toContainText('백호 vs 주작 · 2Q')
+  // 일정별 버튼 없이 최종 버튼 하나로 생성하고 홈으로 간다
+  await expect(page.getByText('마감 후 수정 권한 열기')).toHaveCount(0)
+  await page.getByRole('button', { name: '리그 생성 완료' }).click()
+  await expect(page).toHaveURL(/\/$/)
 
-  // 일정·대진 탭: 정규 9회 + 플레이오프 1회, 1라운드 1일차 3경기 = C vs B (기록 D·심판 A)
+  // 생성 후에는 리그 설정 화면: 정규 9회 + 플레이오프 1회, 바꾼 3경기 = B vs C (기록 D·심판 A 그대로)
+  await page.goto('/admin/settings')
+  await expect(page.getByRole('heading', { name: '리그 설정' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '몰수 처리 값' })).toBeVisible()
   await expect(page.getByText('마감 후 수정 권한 열기')).toHaveCount(10)
   const first = page.locator('section').filter({ hasText: '1R 1일차' }).first()
-  await expect(first.getByText('3경기').locator('..')).toContainText('주작 vs 백호')
+  await expect(first.getByText('3경기').locator('..')).toContainText('백호 vs 주작')
   await expect(first.getByText('기록 현무 · 심판 청룡')).toBeVisible()
 })
 

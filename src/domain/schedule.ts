@@ -83,6 +83,42 @@ export function isSaturday(isoDate: string): boolean {
   return new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() === 6
 }
 
+function regularDay(seq: number, date: string, venue: string | null): ScheduleInput {
+  const roundIndex = Math.floor((seq - 1) / DAYS_PER_ROUND)
+  const dayIndex = (seq - 1) % DAYS_PER_ROUND
+  const day = ROUND_TEMPLATE[roundIndex % ROUND_TEMPLATE.length]![dayIndex]!
+  return {
+    seq,
+    kind: 'regular',
+    round: roundIndex + 1,
+    day_index: dayIndex + 1,
+    game_date: date,
+    venue,
+    games: day.map((tg, gi) => ({
+      game_no: gi + 1,
+      kind: 'regular' as const,
+      quarters: GAME_QUARTERS[gi]!,
+      ...tg,
+    })),
+  }
+}
+
+function playoffDay(seq: number, date: string, venue: string | null): ScheduleInput {
+  return {
+    seq,
+    kind: 'playoff',
+    round: null,
+    day_index: null,
+    game_date: date,
+    venue,
+    games: [
+      { game_no: 1, kind: 'semifinal', quarters: 4, black: null, white: null, record: null, referee: null },
+      { game_no: 2, kind: 'semifinal', quarters: 4, black: null, white: null, record: null, referee: null },
+      { game_no: 3, kind: 'final', quarters: 4, black: null, white: null, record: null, referee: null },
+    ],
+  }
+}
+
 /**
  * 고른 날짜(오름차순 정렬)로 정규 일정과 플레이오프 일정을 만든다.
  * 정규 일정 i(0부터)는 라운드 floor(i/3)+1, 일차 i%3+1의 템플릿을 쓴다. 라운드가 3을 넘으면 템플릿을 반복한다.
@@ -92,42 +128,44 @@ export function buildSeasonSchedule(
   gamesPerTeam = 18,
   venue: string | null = null,
 ): ScheduleInput[] {
-  const { regular, total } = requiredScheduleCount(gamesPerTeam)
+  const { total } = requiredScheduleCount(gamesPerTeam)
   if (dates.length !== total) throw new Error(`날짜 ${total}개를 골라야 합니다 (현재 ${dates.length}개)`)
-  const sorted = [...dates].sort()
-  if (new Set(sorted).size !== sorted.length) throw new Error('같은 날짜를 두 번 고를 수 없습니다')
-  const items: ScheduleInput[] = []
-  for (let i = 0; i < regular; i++) {
-    const roundIndex = Math.floor(i / DAYS_PER_ROUND)
-    const dayIndex = i % DAYS_PER_ROUND
-    const day = ROUND_TEMPLATE[roundIndex % ROUND_TEMPLATE.length]![dayIndex]!
-    items.push({
-      seq: i + 1,
-      kind: 'regular',
-      round: roundIndex + 1,
-      day_index: dayIndex + 1,
-      game_date: sorted[i]!,
-      venue,
-      games: day.map((tg, gi) => ({
-        game_no: gi + 1,
-        kind: 'regular' as const,
-        quarters: GAME_QUARTERS[gi]!,
-        ...tg,
-      })),
-    })
-  }
-  items.push({
-    seq: regular + 1,
-    kind: 'playoff',
-    round: null,
-    day_index: null,
-    game_date: sorted[regular]!,
-    venue,
-    games: [
-      { game_no: 1, kind: 'semifinal', quarters: 4, black: null, white: null, record: null, referee: null },
-      { game_no: 2, kind: 'semifinal', quarters: 4, black: null, white: null, record: null, referee: null },
-      { game_no: 3, kind: 'final', quarters: 4, black: null, white: null, record: null, referee: null },
-    ],
-  })
-  return items
+  if (new Set(dates).size !== dates.length) throw new Error('같은 날짜를 두 번 고를 수 없습니다')
+  return previewSeasonSchedule(dates, gamesPerTeam, venue)
+}
+
+/**
+ * 리그 생성 미리보기: 날짜를 일부만 골라도 고른 만큼 날짜순으로 일정을 채운다.
+ * 정규 일정 수를 넘는 날짜(필요한 일정을 다 고른 경우의 마지막 날짜)가 플레이오프다.
+ */
+export function previewSeasonSchedule(
+  dates: readonly string[],
+  gamesPerTeam = 18,
+  venue: string | null = null,
+): ScheduleInput[] {
+  const { regular, total } = requiredScheduleCount(gamesPerTeam)
+  const sorted = [...new Set(dates)].sort().slice(0, total)
+  return sorted.map((date, i) =>
+    i < regular ? regularDay(i + 1, date, venue) : playoffDay(i + 1, date, venue),
+  )
+}
+
+/** 미리보기에서 바꾼 경기 표시용 키 (일정 순번-경기 번호) */
+export const swapKey = (seq: number, gameNo: number) => `${seq}-${gameNo}`
+
+/**
+ * 미리보기에서 ⇄로 고른 정규 경기의 블랙·화이트를 바꾼다. 기록·심판 담당 팀은 그대로 둔다.
+ * 플레이오프는 순위로 정해지므로 바꾸지 않는다.
+ */
+export function applySideSwaps(items: readonly ScheduleInput[], swaps: ReadonlySet<string>): ScheduleInput[] {
+  return items.map((it) =>
+    it.kind !== 'regular'
+      ? it
+      : {
+          ...it,
+          games: it.games.map((g) =>
+            swaps.has(swapKey(it.seq, g.game_no)) ? { ...g, black: g.white, white: g.black } : g,
+          ),
+        },
+  )
 }

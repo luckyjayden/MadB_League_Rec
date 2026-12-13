@@ -153,6 +153,28 @@ it('실행 취소는 마지막 유효 입력을 되돌리고 서버에도 취소
   engine.stop()
 })
 
+it('서버 반영 후에도 되돌리기는 가장 최근 입력부터 취소한다 (되돌리기 → 새 입력 → 되돌리기)', async () => {
+  const { engine } = await makeEngine(`q-${crypto.randomUUID()}`)
+  // 이전 입력이 스냅샷으로 들어온 상태를 만든다 (새로고침 후 이어서 기록)
+  const p = f.teams.A.players[5]!
+  await engine.record(p, 'reb', 1)
+  await engine.record(p, 'ast', 1)
+  await waitFor(() => engine.getState().pendingCount === 0)
+  await engine.reloadSnapshot()
+
+  await engine.undo() // ast 취소
+  await engine.record(p, 'stl', 1)
+  await waitFor(() => engine.getState().pendingCount === 0)
+  // 서버 반영이 끝난 뒤에도 방금 입력한 stl이 되돌리기 대상이어야 한다
+  expect(engine.undoTarget()?.stat).toBe('stl')
+  await engine.undo()
+  await waitFor(() => engine.getState().pendingCount === 0)
+  expect(engine.undoTarget()?.stat).toBe('reb')
+  const line = playerLine(engine.getState().totals, f.teams.A.id, p)
+  expect([line.reb, line.ast, line.stl]).toEqual([1, 0, 0])
+  engine.stop()
+})
+
 it('앱을 다시 열어도(새로고침) 미전송 기록이 남아 있다가 전송된다', async () => {
   const name = `q-${crypto.randomUUID()}`
   const first = await makeEngine(name)
