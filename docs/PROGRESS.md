@@ -7,7 +7,7 @@
 - 현재 단계: 0~6 개발 완료 — 운영 배포(Supabase·Vercel·관리자 비밀번호 로그인) 완료, 카카오 로그인(H-002)·첫 카카오 관리자(H-004)·Actions 시크릿(H-005)·시범 운영(H-007) 대기
 - 상태: DEV_COMPLETE · DEPLOYED · BLOCKED_EXTERNAL(카카오 로그인·실제 Realtime·실기기)
 - 마지막 갱신: 2026-12-14
-- 현재 브랜치: `feat/design-refresh` (2026-12-14 피드백 반영 커밋은 아직 push 전 — main·배포는 2026-12-13 상태). 배포 주소 https://madb-jet.vercel.app — 운영 Supabase 값으로 빌드됨(번들에 프로젝트 주소·`admin-login` 호출 포함, 로컬 모드 코드 없음)
+- 현재 브랜치: `feat/design-refresh` = `main` (2026-12-14 피드백 반영 `b8c43b7`까지 병합·push, Vercel 배포 반영 확인). 배포 주소 https://madb-jet.vercel.app — 운영 Supabase 값으로 빌드됨(번들에 프로젝트 주소·`admin-login` 호출 포함, 로컬 모드 코드 없음)
 - 운영 상태(2026-12-13 확인): 마이그레이션 0001~0008 적용, `admin-login` 함수 배포, 관리자 비밀번호 설정 완료(맞는 비밀번호 → 로그인 토큰 발급, 틀린 비밀번호 → 거부). 카카오 공급자는 아직 꺼짐
 - 마지막 커밋: `git log -1` 참고
 
