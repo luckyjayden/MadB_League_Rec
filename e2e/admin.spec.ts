@@ -17,19 +17,21 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
   await ready(page)
   await signIn(page, ADMIN_ID)
   await page.goto('/admin/seasons/new')
-  await page.getByLabel('리그 이름').fill('2027년 상반기 리그')
+  await page.getByLabel('연도').selectOption('2027')
+  await page.getByRole('button', { name: '상반기' }).click()
+  await expect(page.getByText('2027년 상반기 리그')).toBeVisible()
   const names = ['청룡', '백호', '주작', '현무']
   for (let i = 0; i < 4; i++) {
-    await page.getByLabel(`팀 ${'ABCD'[i]} 이름`).fill(names[i]!)
+    await page.getByLabel('팀명').nth(i).fill(names[i]!)
     await page
       .getByLabel('주장')
       .nth(i)
       .selectOption({ index: i + 1 })
   }
-  await page.getByRole('button', { name: '다음: 드래프트' }).click()
+  await page.getByRole('button', { name: '다음', exact: true }).click()
 
   // 2단계: 이름 입력으로 한 명씩 추가
-  await expect(page.getByRole('heading', { name: '2단계 · 팀 드래프트 기록' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '2 · 팀 드래프트 기록' })).toBeVisible()
   const input = page.getByLabel('청룡팀에 선수 추가')
   const firstChip = await page.locator('span.cursor-grab').first().innerText()
   await input.fill(firstChip)
@@ -38,7 +40,7 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
   await page.getByRole('button', { name: '드래프트 저장' }).click()
 
   // 3단계: 2027년 3월부터 토요일 10개
-  await expect(page.getByRole('heading', { name: '3단계 · 리그 일정' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '3 · 리그 일정' })).toBeVisible()
   while (!(await page.getByText('2027년 3월').isVisible()))
     await page.getByRole('button', { name: '다음 달' }).click()
   for (let picked = 0; picked < 10;) {
@@ -51,7 +53,7 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
     await free.first().click()
     picked++
   }
-  await expect(page.getByText('10/10개 선택')).toBeVisible()
+  await expect(page.getByText('10 / 10회 선택')).toBeVisible()
   // 미리보기: 날짜별 카드에 경기·쿼터, 마지막은 플레이오프
   const firstCard = page.getByRole('listitem').filter({ hasText: '1라운드 1일차' })
   await expect(firstCard).toContainText('청룡 vs 백호 · 4Q')

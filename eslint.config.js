@@ -24,6 +24,8 @@ export default tseslint.config(
             'cx',
             'sideLabel',
             'teamName',
+            'teamLabel',
+            'withTeamSuffix',
             'gameKindLabel',
             'routes',
             'createAppRouter',

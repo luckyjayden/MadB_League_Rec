@@ -5,7 +5,7 @@ test.describe('비로그인 방문자', () => {
   test('홈·일정·순위·경기 결과를 조회할 수 있고 쓰기 메뉴는 보이지 않는다', async ({ page }) => {
     await ready(page)
     await expect(page.getByRole('heading', { name: '2026년 하반기 리그 (예시)' })).toBeVisible()
-    await expect(page.getByText(/^오늘 경기 ·/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: '오늘의 경기' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '1 · 팀 순위' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '2 · 개인 기록 순위' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '3 · 리그 일정' })).toBeVisible()
@@ -13,11 +13,11 @@ test.describe('비로그인 방문자', () => {
 
     await page.getByRole('button', { name: '전체 메뉴 열기' }).click()
     const menu = page.getByRole('navigation', { name: '전체 메뉴' })
-    await expect(menu.getByRole('link', { name: '전체 일정' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: '전체 일정 보기' })).toBeVisible()
     await expect(menu.getByRole('link', { name: '로그인' })).toBeVisible()
     await expect(menu.getByText('제출서')).toHaveCount(0)
     await expect(menu.getByText('관리자 홈')).toHaveCount(0)
-    await menu.getByRole('link', { name: '전체 일정' }).click()
+    await menu.getByRole('link', { name: '전체 일정 보기' }).click()
 
     await expect(page.getByRole('heading', { name: '전체 일정' })).toBeVisible()
     await expect(page.locator('main ol > li')).toHaveCount(10)

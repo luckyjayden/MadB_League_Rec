@@ -26,6 +26,7 @@ import {
   TextField,
 } from '@/components/ui'
 import { GameStatusBadge, gameKindLabel, teamName } from '@/components/game'
+import { usePageHeader } from '@/components/pageHeader'
 import { AdminGuard } from './AdminPages'
 import { DraftBoard, type DraftState } from './DraftBoard'
 import { SaturdayCalendar } from './SaturdayCalendar'
@@ -63,10 +64,16 @@ function SeasonCreateFlow({ bundle }: { bundle: SeasonBundle }) {
   const [params, setParams] = useSearchParams()
   const step = (CREATE_STEPS.find((t) => t.key === params.get('step'))?.key ?? 'draft') as CreateStep
   const go = (key: string) => setParams({ step: key })
+  usePageHeader({ kind: 'admin', title: '리그 생성' })
   return (
     <>
-      <PageTitle sub={`${bundle.season.name} · 일정까지 정하면 리그가 생성됩니다`}>새 리그 만들기</PageTitle>
-      <StepNav steps={CREATE_STEPS} current={step} onSelect={go} />
+      <h1 className="sr-only">새 리그 만들기 · {bundle.season.name}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <StepNav steps={CREATE_STEPS} current={step} onSelect={go} />
+        <p className="mb-5 flex h-11 items-center text-[13px] text-slate-500">
+          <b className="mr-1.5 text-brand-900">{bundle.season.name}</b> 일정까지 정하면 리그가 생성됩니다
+        </p>
+      </div>
       {step === 'teams' && (
         <div className="flex flex-col gap-4">
           <TeamsTab bundle={bundle} />
@@ -230,9 +237,10 @@ function DraftTab({
   if (draft.isLoading || players.isLoading) return <LoadingBlock />
   return (
     <div className="flex flex-col gap-4">
-      <Card title={onDone ? '2단계 · 팀 드래프트 기록' : '팀 드래프트 기록'}>
-        <p className="mb-3 text-sm text-slate-500">
-          입력칸에 이름을 쳐도 되고, 아래 칩을 끌어 놓아도 됩니다.
+      <Card title={onDone ? '2 · 팀 드래프트 기록' : '팀 드래프트 기록'}>
+        <p className="-mt-1 mb-3 text-[13px] text-slate-500">
+          아래 선수 칩을 끌어 팀 열에 놓거나, 입력칸에 이름을 쓰고 Enter를 누르세요. 한 줄을 채우면 다음 줄이
+          생겨요.
         </p>
         <DraftBoard
           key={draft.dataUpdatedAt}
@@ -302,7 +310,7 @@ function ScheduleCreator({ bundle, onPrev }: { bundle: SeasonBundle; onPrev: () 
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="3단계 · 리그 일정">
+      <Card title="3 · 리그 일정">
         <p className="-mt-1 mb-4 text-[13px] text-slate-500">
           달력에서 토요일을 고르면 라운드 대진 템플릿대로 매치업이 채워져요. 생성한 뒤에도 리그 설정에서
           수정할 수 있어요.
@@ -327,9 +335,14 @@ function ScheduleCreator({ bundle, onPrev }: { bundle: SeasonBundle; onPrev: () 
           <div className="flex min-w-[300px] flex-[0_1_360px] flex-col gap-2.5">
             <SaturdayCalendar selected={dates} max={need.total} onChange={setDates} />
             <div className="flex flex-wrap gap-1.5">
-              <Button variant="secondary" size="sm" disabled={!dates.length} onClick={fillBiweekly}>
+              <button
+                type="button"
+                disabled={!dates.length}
+                onClick={fillBiweekly}
+                className="h-9 rounded-lg border border-brand-700 bg-white px-2.5 text-xs font-bold text-brand-700 hover:bg-brand-50 disabled:border-slate-300 disabled:text-slate-400"
+              >
                 첫 날짜부터 격주로 채우기
-              </Button>
+              </button>
               <Button
                 variant="ghost"
                 size="sm"

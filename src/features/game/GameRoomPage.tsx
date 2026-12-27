@@ -19,7 +19,16 @@ import { isDoublePoints } from '@/domain/rotation'
 import { STAT_SHORT_LABELS, STAT_TYPES, playerLine, teamFouls, teamLine } from '@/domain/stats'
 import { errorMessage } from '@/infrastructure/errors'
 import { Badge, Button, Card, Dialog, ErrorState, InlineAlert, LoadingBlock, cx } from '@/components/ui'
-import { DoubleBadge, GameStatusBadge, SideChip, gameKindLabel, sideLabel, teamName } from '@/components/game'
+import {
+  DoubleBadge,
+  GameStatusBadge,
+  SideChip,
+  gameKindLabel,
+  sideLabel,
+  teamLabel,
+  teamName,
+} from '@/components/game'
+import { usePageHeader } from '@/components/pageHeader'
 
 export function GameRoomPage() {
   const { gameId } = useParams()
@@ -34,6 +43,25 @@ export function GameRoomPage() {
 
   const playerById = useMemo(() => new Map((players.data ?? []).map((p) => [p.id, p])), [players.data])
   const teams = bundle.data?.teamById ?? new Map()
+
+  // 모바일 상단 바: 뒤로 가기 + 경기 이름 (디자인)
+  const headGame = state?.game ?? game.data
+  const headSchedule = detail.data?.schedule
+  usePageHeader(
+    headGame && headSchedule
+      ? {
+          kind: 'back',
+          title: `경기 룸 · ${gameKindLabel(headGame)}`,
+          sub: `${formatKoreanDate(headSchedule.game_date)} · ${
+            headSchedule.kind === 'playoff'
+              ? '플레이오프'
+              : `${headSchedule.round}라운드 ${headSchedule.day_index}일차`
+          } · ${headGame.quarters}쿼터 경기`,
+          backTo: '/',
+          backLabel: '홈으로',
+        }
+      : null,
+  )
 
   if (game.isLoading || detail.isLoading) return <LoadingBlock />
   if (game.error || !game.data)
@@ -80,7 +108,7 @@ export function GameRoomPage() {
 
   return (
     <div className="flex flex-col gap-3.5 pb-24 lg:pb-0">
-      <div className="flex items-center gap-1">
+      <div className="hidden items-center gap-1 lg:flex">
         <Link
           to="/"
           aria-label="홈으로"
@@ -110,6 +138,13 @@ export function GameRoomPage() {
         </div>
       </div>
 
+      {/* 모바일은 상단 바에 제목만 있으므로 끝난 경기의 상태를 여기에 보여 준다 */}
+      {(g.status === 'finalized' || g.status === 'forfeit' || g.overtime_count > 0) && (
+        <div className="flex flex-wrap items-center gap-2 lg:hidden">
+          <GameStatusBadge status={g.status} />
+          {g.overtime_count > 0 && <Badge tone="yellow">연장 {g.overtime_count}회</Badge>}
+        </div>
+      )}
       {/* 스코어보드 */}
       <section
         className="rounded-2xl bg-brand-900 px-4 py-3.5 text-white lg:rounded-[20px] lg:px-7 lg:py-5"
@@ -135,7 +170,7 @@ export function GameRoomPage() {
                   {sideLabel(side)}
                 </span>
                 <span className="max-w-full truncate text-lg font-black lg:text-2xl">
-                  {teamName(teams, teamId)}
+                  {teamLabel(teams, teamId)}
                 </span>
                 {g.status === 'live' && totals && (
                   <span className="text-xs text-brand-100">팀파울 {teamFouls(totals, teamId, quarter)}</span>
@@ -201,14 +236,14 @@ export function GameRoomPage() {
           return (
             <div key={s} className="flex justify-between gap-2 text-sm">
               <span>
-                {sideLabel(s)} · {teamName(teams, s === 'black' ? g.black_team_id : g.white_team_id)}
+                {sideLabel(s)} · {teamLabel(teams, s === 'black' ? g.black_team_id : g.white_team_id)}
               </span>
               <span className={st.live ? 'font-bold text-brand-700' : 'text-slate-500'}>{st.text}</span>
             </div>
           )
         })}
         <p className="border-t border-slate-100 pt-1.5 text-xs text-slate-500">
-          기록 담당 {teamName(teams, g.record_team_id)} · 심판 {teamName(teams, g.referee_team_id)}
+          기록 담당 {teamLabel(teams, g.record_team_id)} · 심판 {teamLabel(teams, g.referee_team_id)}
         </p>
       </section>
 
@@ -225,7 +260,7 @@ export function GameRoomPage() {
             >
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-[15px] font-black">
-                  {sideLabel(side)} · {teamName(teams, teamId)}
+                  {sideLabel(side)} · {teamLabel(teams, teamId)}
                 </h2>
                 <span className={cx('text-xs', double ? 'font-bold text-accent-800' : 'text-slate-500')}>
                   엔트리 {entries.length}명{double && ' · 승점 2배'}
@@ -316,7 +351,7 @@ export function GameRoomPage() {
             key={side}
             title={
               <span className="flex items-center gap-2">
-                <SideChip side={side} /> {teamName(teams, teamId)} 기록
+                <SideChip side={side} /> {teamLabel(teams, teamId)} 기록
               </span>
             }
           >

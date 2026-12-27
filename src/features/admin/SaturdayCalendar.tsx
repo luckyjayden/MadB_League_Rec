@@ -90,7 +90,8 @@ export function SaturdayCalendar({
         })}
       </div>
       <p className="mt-2 text-sm text-slate-600">
-        {selected.length}/{max}개 선택 {selected.length === max && '· 마지막 날짜가 플레이오프입니다'}
+        <b>{selected.length}</b> / {max}회 선택{' '}
+        {selected.length === max && '· 마지막 날짜가 플레이오프입니다'}
       </p>
     </div>
   )

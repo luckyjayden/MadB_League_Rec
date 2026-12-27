@@ -21,6 +21,7 @@ import {
   SelectField,
   TextField,
 } from '@/components/ui'
+import { usePageHeader } from '@/components/pageHeader'
 import { StepNav } from './StepNav'
 import { CREATE_STEPS } from './steps'
 
@@ -449,11 +450,14 @@ export function SeasonsPage() {
   )
 }
 
-function defaultSeasonName() {
+const HALVES = ['상반기', '하반기'] as const
+type Half = (typeof HALVES)[number]
+
+/** 다음에 열릴 리그: 상반기 중이면 올해 하반기, 하반기 중이면 내년 상반기 */
+function defaultSeason(): { year: number; half: Half } {
   const now = new Date()
-  const half = now.getMonth() < 6 ? '하반기' : '상반기'
-  const year = half === '상반기' ? now.getFullYear() + 1 : now.getFullYear()
-  return `${year}년 ${half} 리그`
+  const half: Half = now.getMonth() < 6 ? '하반기' : '상반기'
+  return { year: half === '상반기' ? now.getFullYear() + 1 : now.getFullYear(), half }
 }
 
 export function SeasonNewPage() {
@@ -462,7 +466,11 @@ export function SeasonNewPage() {
   const create = useRpc<{ p_name: string; p_team_names: string[]; p_captain_ids: string[] }, string>(
     'admin_create_season',
   )
-  const [name, setName] = useState(defaultSeasonName)
+  usePageHeader({ kind: 'admin', title: '리그 생성' })
+  const [{ year, half }, setSeason] = useState(defaultSeason)
+  const name = `${year}년 ${half} 리그`
+  const thisYear = new Date().getFullYear()
+  const years = [...new Set([thisYear, thisYear + 1, thisYear + 2, year])].sort()
   const [teamNames, setTeamNames] = useState(['A', 'B', 'C', 'D'])
   const [captains, setCaptains] = useState<string[]>(['', '', '', ''])
   const ready =
@@ -470,19 +478,49 @@ export function SeasonNewPage() {
 
   return (
     <AdminGuard>
-      <PageTitle sub="리그 기본 정보 → 팀 드래프트 → 리그 일정">새 리그 만들기</PageTitle>
+      <h1 className="sr-only">새 리그 만들기</h1>
       <StepNav steps={CREATE_STEPS} current="teams" />
-      <Card title="1단계 · 리그 이름, 팀명, 주장 4명">
+      <Card title="1 · 리그 기본 정보">
         <div className="flex flex-col gap-4">
           <p className="-mt-1 text-[13px] text-slate-500">
             리그 이름은 연도와 상반기·하반기로 정해요. 주장 권한은 이 리그 기간에만 유효해요.
           </p>
-          <TextField
-            label="리그 이름"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            hint="예: 2027년 상반기 리그"
-          />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-[130px]">
+              <SelectField
+                label="연도"
+                value={String(year)}
+                onChange={(e) => setSeason((s) => ({ ...s, year: Number(e.target.value) }))}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}년
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div role="group" aria-label="시즌" className="flex gap-1.5">
+              {HALVES.map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  aria-pressed={h === half}
+                  onClick={() => setSeason((s) => ({ ...s, half: h }))}
+                  className={
+                    h === half
+                      ? 'h-11 rounded-[10px] border border-brand-700 bg-brand-700 px-4 text-sm font-bold text-white'
+                      : 'h-11 rounded-[10px] border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 hover:border-brand-500'
+                  }
+                >
+                  {h}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-0.5 pl-2">
+              <span className="text-xs text-slate-500">리그 이름</span>
+              <span className="text-[22px] font-black leading-tight text-brand-900">{name}</span>
+            </div>
+          </div>
           <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
             {[0, 1, 2, 3].map((i) => (
               <div
@@ -491,7 +529,7 @@ export function SeasonNewPage() {
               >
                 <span className="text-xs font-bold text-brand-700">팀 {i + 1}</span>
                 <TextField
-                  label={`팀 ${'ABCD'[i]} 이름`}
+                  label="팀명"
                   value={teamNames[i]}
                   onChange={(e) => setTeamNames((t) => t.map((x, j) => (j === i ? e.target.value : x)))}
                 />
@@ -518,22 +556,26 @@ export function SeasonNewPage() {
             <InlineAlert tone="warn">먼저 선수단 관리에서 선수를 등록하세요.</InlineAlert>
           )}
           {create.error && <InlineAlert>{errorMessage(create.error)}</InlineAlert>}
-          <div>
-            <Button
-              disabled={!ready}
-              loading={create.isPending}
-              onClick={() =>
-                create.mutate(
-                  { p_name: name, p_team_names: teamNames, p_captain_ids: captains },
-                  { onSuccess: (id) => navigate(`/admin/seasons/${id}?step=draft`) },
-                )
-              }
-            >
-              다음: 드래프트
-            </Button>
-          </div>
         </div>
       </Card>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <Button variant="secondary" disabled>
+          이전
+        </Button>
+        <span className="text-center text-[13px] text-slate-500">연도·시즌과 팀별 주장을 정하세요</span>
+        <Button
+          disabled={!ready}
+          loading={create.isPending}
+          onClick={() =>
+            create.mutate(
+              { p_name: name, p_team_names: teamNames, p_captain_ids: captains },
+              { onSuccess: (id) => navigate(`/admin/seasons/${id}?step=draft`) },
+            )
+          }
+        >
+          다음
+        </Button>
+      </div>
     </AdminGuard>
   )
 }

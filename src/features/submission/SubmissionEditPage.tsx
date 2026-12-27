@@ -34,7 +34,8 @@ import {
   SelectField,
   cx,
 } from '@/components/ui'
-import { DoubleBadge, gameKindLabel, teamName } from '@/components/game'
+import { DoubleBadge, gameKindLabel, teamName, withTeamSuffix } from '@/components/game'
+import { usePageHeader } from '@/components/pageHeader'
 import {
   deriveGames,
   formFromDetail,
@@ -134,6 +135,17 @@ function SubmissionEditor({
     return () => clearTimeout(t)
   }, [saved])
 
+  // 모바일 상단 바: 뒤로 가기 + 제출서 이름 (디자인)
+  usePageHeader({
+    kind: 'back',
+    title: `제출서 · ${withTeamSuffix(myTeamName)}`,
+    sub: `${formatKoreanDate(schedule.game_date)} · ${
+      schedule.kind === 'playoff' ? '플레이오프' : `${schedule.round}라운드 ${schedule.day_index}일차`
+    }`,
+    backTo: '/submit',
+    backLabel: '제출서 목록으로',
+  })
+
   const submit = (submitFinal: boolean) => {
     setSaved(null)
     save.mutate(
@@ -165,7 +177,7 @@ function SubmissionEditor({
   return (
     <div className="flex flex-col gap-3.5 pb-28">
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-1">
+        <div className="hidden items-center gap-1 lg:flex">
           <Link
             to="/submit"
             aria-label="제출서 목록으로"
@@ -183,7 +195,9 @@ function SubmissionEditor({
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="text-base font-bold lg:text-xl lg:font-black">제출서 · {myTeamName}팀</h1>
+            <h1 className="text-base font-bold lg:text-xl lg:font-black">
+              제출서 · {withTeamSuffix(myTeamName)}
+            </h1>
             <p className="text-xs text-slate-500 lg:text-sm">
               {formatKoreanDate(schedule.game_date)} ·{' '}
               {schedule.kind === 'playoff'
@@ -195,7 +209,7 @@ function SubmissionEditor({
         <div className="flex flex-col gap-0.5 rounded-[14px] bg-accent-100 px-3.5 py-3 text-accent-950">
           <span className="text-xs">마감 {formatDeadline(new Date(schedule.submission_deadline_at))}</span>
           <span className="text-[15px] font-bold">
-            {myTeamName}팀 경기:{' '}
+            {withTeamSuffix(myTeamName)} 경기:{' '}
             {myGames.length
               ? myGames
                   .map((g) => {
@@ -327,7 +341,7 @@ function SubmissionEditor({
             const tabIdOf = (i: number) => `sub-game-tab-${i}`
             return (
               <Card title="3 · 경기별 쿼터 출전">
-                <div role="tablist" aria-label="경기 선택" className="mb-2.5 flex flex-wrap gap-1.5">
+                <div role="tablist" aria-label="경기 선택" className="mb-2.5 flex gap-1.5">
                   {derived.map((x, i) => {
                     const opp = x.game.black_team_id === teamId ? x.game.white_team_id : x.game.black_team_id
                     const on = x.game.id === d.game.id
@@ -340,13 +354,14 @@ function SubmissionEditor({
                         aria-selected={on}
                         onClick={() => setGameTab(i)}
                         className={cx(
-                          'h-10 rounded-full border px-3.5 text-[13px] font-bold',
+                          'h-11 min-w-0 flex-1 truncate rounded-[10px] border px-2 text-sm font-bold',
                           on
-                            ? 'border-brand-700 bg-brand-700 text-white'
+                            ? 'border-brand-900 bg-brand-900 text-white'
                             : 'border-slate-300 bg-white text-slate-900 hover:border-brand-500',
                         )}
                       >
-                        {gameKindLabel(x.game)} vs {teamName(teams as never, opp)} · {x.game.quarters}Q
+                        <span className="sr-only">{teamName(teams as never, opp)} 상대 </span>
+                        {gameKindLabel(x.game)} · {x.game.quarters}쿼터
                       </button>
                     )
                   })}
@@ -382,10 +397,10 @@ function SubmissionEditor({
                               aria-label={`${name(p)} ${out ? '빠짐' : '출전'}`}
                               onClick={() => setForm((f) => toggleExcluded(f, d.game.id, p))}
                               className={cx(
-                                'min-h-11 rounded-full border px-3 text-[13px] font-bold',
+                                'min-h-11 rounded-lg border px-2.5 text-xs font-bold',
                                 out
                                   ? 'border-slate-300 bg-slate-100 text-slate-500 line-through'
-                                  : 'border-brand-700 bg-brand-50 text-brand-900',
+                                  : 'border-brand-700 bg-white text-brand-700',
                               )}
                             >
                               {out ? '' : `${d.entries.indexOf(p) + 1} `}

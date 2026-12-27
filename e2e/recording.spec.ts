@@ -109,7 +109,7 @@ test('두 기록자가 실시간으로 기록하고, 오프라인 입력도 유�
 
   // 경기 룸에 결과 반영
   await white.getByRole('button', { name: '경기 결과 보기' }).click()
-  await expect(white.getByText('확정', { exact: true }).first()).toBeVisible()
+  await expect(white.getByText('확정', { exact: true }).filter({ visible: true }).first()).toBeVisible()
   await expect(
     white.getByRole('region', { name: '스코어보드' }).getByText('승', { exact: true }),
   ).toBeVisible()
