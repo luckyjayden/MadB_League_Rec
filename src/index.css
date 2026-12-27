@@ -35,10 +35,10 @@
   --color-slate-950: #0e1712;
 
   --font-sans:
-    'Noto Sans KR', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
-    'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', system-ui, sans-serif;
   /* 숫자·워드마크용 */
-  --font-display: 'Barlow Condensed', 'Noto Sans KR', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 }
 
 :root {

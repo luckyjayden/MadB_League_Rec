@@ -56,6 +56,16 @@ export default defineConfig(({ mode }) => {
                 expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
               },
             },
+            {
+              // Pretendard: 주소에 버전이 고정돼 있어 내용이 바뀌지 않는다. 글자 묶음 파일이 많아 넉넉히 둔다
+              urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard@.*/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'pretendard',
+                cacheableResponse: { statuses: [0, 200] },
+                expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              },
+            },
           ],
         },
       }),
