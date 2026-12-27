@@ -208,16 +208,21 @@ function SubmissionEditor({
         </div>
         <div className="flex flex-col gap-0.5 rounded-[14px] bg-accent-100 px-3.5 py-3 text-accent-950">
           <span className="text-xs">마감 {formatDeadline(new Date(schedule.submission_deadline_at))}</span>
-          <span className="text-[15px] font-bold">
-            {withTeamSuffix(myTeamName)} 경기:{' '}
+          {/* 경기마다 끊어서 줄이 바뀌게 한다(좁은 화면에서 낱말 중간에 끊기지 않도록) */}
+          <span className="flex flex-wrap gap-x-1.5 text-[15px] font-bold">
+            <span className="whitespace-nowrap">{withTeamSuffix(myTeamName)} 경기:</span>
             {myGames.length
-              ? myGames
-                  .map((g) => {
-                    const mine = g.black_team_id === teamId ? 'black' : 'white'
-                    const opp = mine === 'black' ? g.white_team_id : g.black_team_id
-                    return `${gameKindLabel(g)} ${mine === 'black' ? '블랙' : '화이트'} vs ${teamName(teams as never, opp)} (${g.quarters}Q)`
-                  })
-                  .join(' · ')
+              ? myGames.map((g, i) => {
+                  const mine = g.black_team_id === teamId ? 'black' : 'white'
+                  const opp = mine === 'black' ? g.white_team_id : g.black_team_id
+                  return (
+                    <span key={g.id} className="whitespace-nowrap">
+                      {i > 0 && '· '}
+                      {gameKindLabel(g)} {mine === 'black' ? '블랙' : '화이트'} vs{' '}
+                      {teamName(teams as never, opp)} ({g.quarters}Q)
+                    </span>
+                  )
+                })
               : '없음'}
           </span>
         </div>

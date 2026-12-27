@@ -70,8 +70,9 @@ function SeasonCreateFlow({ bundle }: { bundle: SeasonBundle }) {
       <h1 className="sr-only">새 리그 만들기 · {bundle.season.name}</h1>
       <div className="flex flex-wrap items-start justify-between gap-x-4">
         <StepNav steps={CREATE_STEPS} current={step} onSelect={go} />
-        <p className="mb-5 flex h-11 items-center text-[13px] text-slate-500">
-          <b className="mr-1.5 text-brand-900">{bundle.season.name}</b> 일정까지 정하면 리그가 생성됩니다
+        <p className="mb-5 flex min-h-11 flex-col justify-center text-[13px] text-slate-500 sm:flex-row sm:items-center sm:gap-1.5">
+          <b className="text-brand-900">{bundle.season.name}</b>
+          <span>일정까지 정하면 리그가 생성됩니다</span>
         </p>
       </div>
       {step === 'teams' && (
@@ -102,12 +103,22 @@ function StepFooter({
   next?: ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <Button variant="secondary" disabled={!onPrev} onClick={() => onPrev?.()}>
+    <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_1fr_auto]">
+      {/* 좁은 화면: 안내를 윗줄에, 이전·다음을 아랫줄 양 끝에 둔다 */}
+      {hint && (
+        <span className="col-span-2 text-center text-[13px] text-slate-500 sm:order-2 sm:col-span-1">
+          {hint}
+        </span>
+      )}
+      <Button
+        variant="secondary"
+        className="justify-self-start sm:order-1"
+        disabled={!onPrev}
+        onClick={() => onPrev?.()}
+      >
         이전
       </Button>
-      {hint && <span className="text-center text-[13px] text-slate-500">{hint}</span>}
-      {next ?? <span />}
+      <span className="justify-self-end sm:order-3">{next}</span>
     </div>
   )
 }
@@ -324,9 +335,9 @@ function ScheduleCreator({ bundle, onPrev }: { bundle: SeasonBundle; onPrev: () 
             <span className="text-slate-500">구성</span>
             <b>{bundle.season.rounds}라운드 + 플레이오프</b>
           </span>
-          <span className="flex items-center gap-2 rounded-xl bg-accent-100 px-3.5 py-2.5 text-accent-950">
-            필요한 일정{' '}
-            <b>
+          <span className="flex flex-wrap items-center gap-x-2 rounded-xl bg-accent-100 px-3.5 py-2.5 text-accent-950">
+            <span className="whitespace-nowrap">필요한 일정</span>
+            <b className="whitespace-nowrap">
               정규 {need.regular}회 + 플레이오프 1회 = {need.total}회
             </b>
           </span>
@@ -523,12 +534,15 @@ function ScheduleManager({ bundle }: { bundle: SeasonBundle }) {
                   loading={fill.isPending}
                   onClick={() => fill.mutate({ p_season_id: bundle.season.id, p_force: regularLeft > 0 })}
                 >
-                  {regularLeft > 0
-                    ? `순위로 4강 대진 채우기 (정규 ${regularLeft}경기 남음 — 강제)`
-                    : '순위로 4강 대진 채우기'}
+                  순위로 4강 대진 채우기{regularLeft > 0 && ' (강제)'}
                 </Button>
               )}
             </div>
+            {s.kind === 'playoff' && regularLeft > 0 && (
+              <p className="text-xs text-slate-500">
+                정규 경기가 {regularLeft}경기 남았습니다. 지금 채우면 현재 순위로 강제로 정합니다.
+              </p>
+            )}
             {s.kind === 'playoff' && fill.data?.tied_rank && (
               <InlineAlert tone="warn">
                 승점·득실차가 같은 팀이 있어 슬롯 순서로 정했습니다. 필요하면 경기를 눌러 수정하세요.

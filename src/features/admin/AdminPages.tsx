@@ -432,11 +432,18 @@ export function SeasonsPage() {
             <li key={s.id}>
               <Link
                 to={`/admin/seasons/${s.id}`}
-                className="flex min-h-14 items-center justify-between rounded-2xl bg-white px-4 ring-1 ring-slate-200 hover:ring-brand-500"
+                className="flex min-h-14 items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2.5 ring-1 ring-slate-200 hover:ring-brand-500"
               >
-                <span className="font-bold">{s.name}</span>
+                {/* 좁은 화면: 이름 아래에 기간을 두어 낱말이 갈라지지 않게 한다 */}
+                <span className="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-3">
+                  <span className="font-bold">{s.name}</span>
+                  {s.start_date && (
+                    <span className="whitespace-nowrap text-sm text-slate-500">
+                      {s.start_date} ~ {s.end_date}
+                    </span>
+                  )}
+                </span>
                 <span className="flex items-center gap-2 text-sm text-slate-500">
-                  {s.start_date && `${s.start_date} ~ ${s.end_date}`}
                   <Badge tone={s.status === 'active' ? 'green' : s.status === 'setup' ? 'yellow' : 'slate'}>
                     {s.status === 'active' ? '진행 중' : s.status === 'setup' ? '준비 중' : '종료'}
                   </Badge>

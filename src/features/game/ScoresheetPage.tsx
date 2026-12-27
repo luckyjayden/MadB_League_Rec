@@ -219,7 +219,7 @@ function Scoresheet({
 
       {/* 메뉴 라인 */}
       <header
-        className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto bg-brand-900 pl-2.5 pr-2 text-white"
+        className="flex h-11 shrink-0 items-center gap-1.5 overflow-x-auto bg-brand-900 pl-2.5 pr-2 text-white min-[700px]:gap-2"
         role="toolbar"
         aria-label="기록지 메뉴"
       >
@@ -234,11 +234,12 @@ function Scoresheet({
           >
             {sideLabel(side)} 기록지
           </span>
-          <span className="max-w-24 truncate text-xs text-brand-100" title="기록자">
+          {/* 좁은 가로 화면(640px 안팎)에서는 메뉴가 잘리지 않게 이름을 숨긴다 */}
+          <span className="hidden max-w-24 truncate text-xs text-brand-100 min-[700px]:inline" title="기록자">
             {adminMode ? '관리자 정정' : (profile?.display_name ?? '기록자')}
           </span>
         </span>
-        <span className="ml-1.5 hidden shrink-0 whitespace-nowrap text-xs text-brand-100 sm:inline">
+        <span className="ml-1.5 hidden shrink-0 whitespace-nowrap text-xs text-brand-100 min-[780px]:inline">
           {gameKindLabel(game)} · {sideName('black')} vs {sideName('white')}
         </span>
         <div role="group" aria-label="쿼터 선택" className="ml-auto flex shrink-0 gap-1">
@@ -380,7 +381,7 @@ function Scoresheet({
             />
           </div>
           <span className="mt-0.5 text-xs font-bold">우리 팀 합계</span>
-          <dl className="flex flex-col gap-[3px] text-[13px]">
+          <dl className="flex flex-col gap-[3px] text-[13px] [@media(max-height:420px)]:gap-0">
             <div className="flex justify-between">
               <dt>득점</dt>
               <dd className="tabular font-bold">{myLine.points}</dd>
@@ -405,10 +406,14 @@ function Scoresheet({
                   ? '상대 기록자 연결됨'
                   : '상대 기록자 연결 끊김'
                 : '상대 기록자 미접속'}
-              {oppTeam && ` · 상대 ${names(oppTeam)} ${teamLine(totals, oppTeam).points}점`}
+              {oppTeam && (
+                <span className="block [@media(max-height:420px)]:hidden">
+                  상대 {names(oppTeam)} {teamLine(totals, oppTeam).points}점
+                </span>
+              )}
             </span>
           )}
-          <span className="mt-auto text-[11px] leading-normal text-slate-500">
+          <span className="mt-auto text-[11px] leading-normal text-slate-500 [@media(max-height:420px)]:hidden">
             탭 +1 · 0.5초 누르기 −1
             <br />
             누르는 중 떼면 취소
@@ -672,9 +677,9 @@ function ScoreBox({
         <span className="truncate text-[11px]">{label}</span>
         <span className="tabular font-display text-4xl font-bold leading-none">{score}</span>
       </div>
-      <span className="text-[11px] text-slate-500">
+      <span className="whitespace-nowrap text-[11px] text-slate-500">
         팀파울 {fouls}
-        {mine && ' · 우리'}
+        {mine && <span className="hidden min-[900px]:inline"> · 우리</span>}
       </span>
     </div>
   )

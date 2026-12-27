@@ -57,6 +57,14 @@ body,
 body {
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
+  /* 한글은 낱말(띄어쓰기) 단위로 줄을 바꾼다. 아주 긴 낱말만 화면 밖으로 나가지 않게 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 안내 문장의 마지막 줄에 낱말 하나만 남지 않게 한다(지원하는 브라우저에서만) */
+p {
+  text-wrap: pretty;
 }
 
 /* 숫자는 고정폭으로 흔들리지 않게 */
