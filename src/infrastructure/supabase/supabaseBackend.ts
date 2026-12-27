@@ -68,7 +68,7 @@ export function createSupabaseBackend(env: AppEnv): Backend {
     },
 
     async signInWithKakao() {
-      // 이메일 동의 없이 사용한다(정의서 9장). Supabase 카카오 설정에서 "이메일 없는 사용자 허용"을 켠다.
+      // Supabase가 이메일·프로필 사진·닉네임을 항상 요청한다(D-040). 이메일은 선택 동의이며 앱에서 쓰지 않는다.
       const { error } = await client.auth.signInWithOAuth({
         provider: 'kakao',
         options: {

@@ -54,14 +54,17 @@ alter publication supabase_realtime add table public.stat_events, public.game_si
 1. https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가.
 2. 앱 설정 → 플랫폼 → Web: 사이트 도메인에 `http://localhost:5173`과 배포 주소(예: `https://madb-league.vercel.app`)를 등록.
 3. 제품 설정 → 카카오 로그인: **활성화 ON**. Redirect URI에 `https://<프로젝트 ref>.supabase.co/auth/v1/callback` 등록.
-4. 카카오 로그인 → 동의항목: **닉네임(profile_nickname)** 필수 동의. 이메일은 비즈 앱에서만 쓸 수 있으므로 사용하지 않습니다.
+4. 카카오 로그인 → 동의항목 (D-040): Supabase의 카카오 연동은 닉네임·프로필 사진·이메일 세 항목을 항상 함께 요청하므로 셋 다 설정해야 합니다(하나라도 빠지면 KOE205).
+   - **닉네임(profile_nickname)**: 필수 동의
+   - **프로필 사진(profile_image)**: 선택 동의
+   - **카카오계정(이메일)(account_email)**: 선택 동의 — 비즈 앱에서만 설정할 수 있으므로 먼저 앱의 비즈니스 정보 메뉴에서 **개인 개발자 비즈 앱 전환**(무료, 앱 아이콘 등록·본인인증 필요, 사업자 번호 불필요)을 합니다.
 5. 앱 키의 **REST API 키**, 카카오 로그인 → 보안의 **Client Secret**(코드 생성 후 활성화)를 확인.
 6. Supabase → Authentication → Sign In / Providers → **Kakao**: Enabled, Client ID = REST API 키, Client Secret = 위 값, **Allow users without an email** 켜기.
 7. Supabase → Authentication → URL Configuration:
    - Site URL: 배포 주소 (예: `https://madb-league.vercel.app`)
    - Redirect URLs: `https://madb-league.vercel.app/auth/callback`, `http://localhost:5173/auth/callback` (Vercel 미리보기 도메인을 쓰면 `https://*-<팀>.vercel.app/auth/callback` 형태로 추가)
 
-로그인 시 KOE205(동의 항목 오류)가 나오면 카카오 동의항목에서 요청한 범위가 설정돼 있는지, Supabase에서 "Allow users without an email"이 켜져 있는지 확인합니다.
+로그인 시 KOE205(동의 항목 오류)가 나오면 카카오 동의항목에 닉네임·프로필 사진·이메일 세 항목이 모두 설정돼 있는지 확인합니다. 사용자가 이메일 선택 동의를 하지 않아도 로그인되도록 Supabase의 "Allow users without an email"은 켜 둡니다. 카카오 콘솔 메뉴 이름은 개편으로 조금 다를 수 있습니다(Redirect URI·Client Secret이 앱 → 플랫폼 키 → REST API 키 안에 있는 경우가 있음).
 
 ## ④ Vercel 배포
 

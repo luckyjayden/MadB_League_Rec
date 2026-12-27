@@ -27,13 +27,14 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
 - 목적: 운영 카카오 로그인(이메일 없이)
 - 사람의 작업: DEPLOYMENT.md ③ 1~7
   - 플랫폼 Web 도메인: `http://localhost:5173`, 배포 주소
-  - 카카오 Redirect URI: `https://<프로젝트 ref>.supabase.co/auth/v1/callback`
-  - 동의항목: 닉네임 필수(이메일 사용 안 함)
+  - 플랫폼 Web 도메인 실제 값: `https://madb-jet.vercel.app`, `http://localhost:5173`
+  - 카카오 Redirect URI: `https://eztyzlallpfxxccgaieg.supabase.co/auth/v1/callback`
+  - 개인 개발자 비즈 앱 전환(무료·본인인증) 후 동의항목: 닉네임 필수, 프로필 사진 선택, 이메일 선택 (D-040 — Supabase가 세 항목을 항상 요청)
   - Supabase Kakao provider: REST API 키, Client Secret, **Allow users without an email** 켜기
-  - Supabase Redirect URLs: `<배포 주소>/auth/callback`, `http://localhost:5173/auth/callback`
+  - Supabase Site URL: `https://madb-jet.vercel.app`, Redirect URLs: `https://madb-jet.vercel.app/auth/callback`, `http://localhost:5173/auth/callback`
 - Claude가 한 일: 카카오 로그인 진입/콜백(PKCE)/세션 유지/로그아웃, 오류 표시, 첫 로그인 시 프로필 자동 생성 트리거
 - 완료 확인: 실제 카카오 계정으로 로그인 → 새로고침 후 유지 → 로그아웃
-- 상태: NOT_STARTED
+- 상태: IN_PROGRESS — 2026-12-27 시작. 운영 Supabase의 카카오 공급자는 아직 꺼져 있음(확인). 사용자가 비즈 앱 전환 방식을 선택(D-040)
 
 ### H-003 — Vercel 프로젝트 연결 및 환경변수 등록
 
