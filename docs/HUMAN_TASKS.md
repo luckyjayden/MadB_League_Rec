@@ -34,7 +34,7 @@ Claude Code는 이 파일을 갱신하고, 계정 소유자만 할 수 있는 �
   - Supabase Site URL: `https://madb-jet.vercel.app`, Redirect URLs: `https://madb-jet.vercel.app/auth/callback`, `http://localhost:5173/auth/callback`
 - Claude가 한 일: 카카오 로그인 진입/콜백(PKCE)/세션 유지/로그아웃, 오류 표시, 첫 로그인 시 프로필 자동 생성 트리거
 - 완료 확인: 실제 카카오 계정으로 로그인 → 새로고침 후 유지 → 로그아웃
-- 상태: IN_PROGRESS — 2026-12-27 시작. 운영 Supabase의 카카오 공급자는 아직 꺼져 있음(확인). 사용자가 비즈 앱 전환 방식을 선택(D-040)
+- 상태: DONE — 2026-12-27 사용자가 콘솔 설정 완료(비즈 앱 전환 방식, D-040). 운영 카카오 공급자 켜짐 확인, 배포 주소에서 실제 카카오 계정 로그인 성공(사용자 확인), 운영 DB에 카카오 프로필 1건 자동 생성 확인. 설정 중 KOE006(Redirect URI 미등록)이 났으며 REST API 키의 카카오 로그인 리다이렉트 URI 등록으로 해결
 
 ### H-003 — Vercel 프로젝트 연결 및 환경변수 등록
 
