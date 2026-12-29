@@ -9,16 +9,6 @@ export function teamName(teams: Map<string, Team>, id: string | null | undefined
   return (id && teams.get(id)?.name) || fallback
 }
 
-/** 화면에 보이는 팀 이름: "B" → "B팀" (이미 "팀"으로 끝나면 그대로) */
-export function withTeamSuffix(name: string) {
-  return name.endsWith('팀') ? name : `${name}팀`
-}
-
-export function teamLabel(teams: Map<string, Team>, id: string | null | undefined, fallback = '미정') {
-  const name = id && teams.get(id)?.name
-  return name ? withTeamSuffix(name) : fallback
-}
-
 export function gameKindLabel(game: Pick<Game, 'kind' | 'game_no'>) {
   if (game.kind === 'semifinal') return `4강 ${game.game_no}경기`
   if (game.kind === 'final') return '결승'

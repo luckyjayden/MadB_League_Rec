@@ -118,7 +118,7 @@ export async function seedExampleSeason(
   const teamPlayers = [0, 1, 2, 3].map((t) => names.filter((_, i) => i % 4 === t).map((n) => byName.get(n)!))
   const seasonId = (await admin('admin_create_season', {
     p_name: '2026년 하반기 리그 (예시)',
-    p_team_names: ['A', 'B', 'C', 'D'],
+    p_team_names: ['A팀', 'B팀', 'C팀', 'D팀'],
     p_captain_ids: teamPlayers.map((tp) => tp[0]),
   })) as string
   const teams = (

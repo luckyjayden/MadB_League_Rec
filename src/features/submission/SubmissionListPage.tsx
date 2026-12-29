@@ -67,7 +67,7 @@ export function SubmissionListPage() {
                       to={`/submit/${s.id}?team=${t.id}`}
                       className="flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3 text-sm ring-1 ring-slate-200 hover:bg-slate-100"
                     >
-                      <b>{t.name}팀</b>
+                      <b>{t.name}</b>
                       {sub?.status === 'submitted' ? (
                         <Badge tone="green">제출 완료</Badge>
                       ) : sub ? (

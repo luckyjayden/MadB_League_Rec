@@ -1,6 +1,5 @@
 import type { Standing } from '@/application/types'
 import { EmptyState } from '@/components/ui'
-import { withTeamSuffix } from '@/components/game'
 
 const TH = 'font-medium'
 
@@ -52,7 +51,7 @@ export function StandingsTable({ standings, compact }: { standings: Standing[]; 
           {standings.map((s) => (
             <tr key={s.team_id} className="tabular border-t border-slate-100">
               <td className="py-2.5 font-bold text-brand-700 lg:py-[11px]">{s.rank}</td>
-              <td className="text-left font-bold">{withTeamSuffix(s.name)}</td>
+              <td className="text-left font-bold">{s.name}</td>
               <td>{s.games_played}</td>
               <td>{s.wins}</td>
               <td>{s.draws}</td>

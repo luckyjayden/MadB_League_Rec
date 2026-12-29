@@ -138,7 +138,7 @@ function TeamColumn({
       )}
     >
       <p className="flex items-baseline justify-between border-b border-slate-200 pb-2">
-        <span className="text-[17px] font-black">{team.name}팀</span>
+        <span className="text-[17px] font-black">{team.name}</span>
         <span className="text-xs text-slate-500">{picks.length}명</span>
       </p>
       <ol className="flex flex-col gap-1.5">
@@ -179,7 +179,7 @@ function TeamColumn({
           onKeyDown={(e) => e.key === 'Enter' && commit()}
           onBlur={commit}
           placeholder="이름 입력 또는 끌어 놓기"
-          aria-label={`${team.name}팀에 선수 추가`}
+          aria-label={`${team.name}에 선수 추가`}
           className="h-11 min-w-0 flex-1 rounded-[10px] border border-dashed border-brand-200 bg-white px-2.5 text-sm outline-none focus:border-brand-700"
         />
         <button

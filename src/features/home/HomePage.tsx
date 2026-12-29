@@ -16,7 +16,7 @@ import { quarterShortLabel } from '@/domain/quarters'
 import { isDoublePoints } from '@/domain/rotation'
 import { teamFouls, teamLine } from '@/domain/stats'
 import { Card, EmptyState, ErrorState, LoadingBlock, cx } from '@/components/ui'
-import { GameStatusBadge, gameKindLabel, teamLabel, teamName, withTeamSuffix } from '@/components/game'
+import { GameStatusBadge, gameKindLabel, teamName } from '@/components/game'
 import { StandingsTable } from '../standings/StandingsTable'
 import { LEADER_CATEGORIES, sortLeaders } from '../standings/leaders'
 
@@ -123,7 +123,7 @@ function LiveScoreboard({ game, bundle }: { game: Game; bundle: SeasonBundle }) 
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center lg:min-w-[360px] lg:flex-1">
         <ScoreSide
           side="black"
-          name={teamLabel(bundle.teamById, g.black_team_id)}
+          name={teamName(bundle.teamById, g.black_team_id)}
           fouls={totals ? teamFouls(totals, g.black_team_id, quarter) : 0}
         />
         <div
@@ -136,7 +136,7 @@ function LiveScoreboard({ game, bundle }: { game: Game; bundle: SeasonBundle }) 
         </div>
         <ScoreSide
           side="white"
-          name={teamLabel(bundle.teamById, g.white_team_id)}
+          name={teamName(bundle.teamById, g.white_team_id)}
           fouls={totals ? teamFouls(totals, g.white_team_id, quarter) : 0}
         />
       </div>
@@ -186,8 +186,8 @@ function RecorderBanner({ schedule, bundle }: { schedule: Schedule; bundle: Seas
       <span className="flex flex-col gap-0.5">
         <span className="text-xs font-medium">기록자로 등록된 오늘 경기가 있어요</span>
         <span className="text-[15px] font-bold">
-          {gameKindLabel(game)} {teamLabel(bundle.teamById, game.black_team_id)} vs{' '}
-          {teamLabel(bundle.teamById, game.white_team_id)} · 기록 시작하기
+          {gameKindLabel(game)} {teamName(bundle.teamById, game.black_team_id)} vs{' '}
+          {teamName(bundle.teamById, game.white_team_id)} · 기록 시작하기
         </span>
       </span>
       <span aria-hidden="true" className="text-[22px] font-bold">
@@ -352,7 +352,7 @@ function LeadersWidget({ seasonId }: { seasonId: string }) {
               <span className="truncate text-sm font-bold lg:text-[15px]">
                 {r.player_name}{' '}
                 <span className="text-xs font-normal text-slate-500 lg:text-[13px]">
-                  {r.team_name && withTeamSuffix(r.team_name)}
+                  {r.team_name && r.team_name}
                 </span>
               </span>
               <span className="tabular font-display text-[22px] font-bold lg:text-2xl">
@@ -451,8 +451,11 @@ function ScheduleRow({
               const sc = bundle.scores.get(g.id)
               const done = g.status === 'finalized' || g.status === 'forfeit'
               return (
-                <Link key={g.id} to={`/games/${g.id}`} className="hover:text-brand-700 hover:underline">
-                  {i > 0 && <span aria-hidden="true">&nbsp;·&nbsp;</span>}
+                <Link
+                  key={g.id}
+                  to={`/games/${g.id}`}
+                  className="whitespace-nowrap hover:text-brand-700 hover:underline"
+                >
                   <span className={g.kind === 'regular' ? 'sr-only lg:not-sr-only' : undefined}>
                     {gameKindLabel(g)}{' '}
                   </span>
@@ -465,6 +468,8 @@ function ScheduleRow({
                     '–'
                   )}
                   {teamName(bundle.teamById, g.white_team_id)}
+                  {/* 구분점은 뒤에 붙여, 줄이 바뀌어도 다음 줄이 점으로 시작하지 않게 한다 */}
+                  {i < games.length - 1 && <span aria-hidden="true">&nbsp;·&nbsp;</span>}
                 </Link>
               )
             })}

@@ -246,7 +246,7 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             <p className="text-xs text-slate-500">
               {[
                 isAdmin && '관리자',
-                roles.captainTeams.length > 0 && `${roles.captainTeams.map((t) => t.name).join('·')}팀 주장`,
+                roles.captainTeams.length > 0 && `${roles.captainTeams.map((t) => t.name).join('·')} 주장`,
                 roles.recorderGameIds.length > 0 && '오늘 기록 담당',
               ]
                 .filter(Boolean)

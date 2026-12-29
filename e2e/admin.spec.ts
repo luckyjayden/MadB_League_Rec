@@ -32,7 +32,7 @@ test('리그 생성 3단계: 팀·주장 → 드래프트 → 토요일 10개 �
 
   // 2단계: 이름 입력으로 한 명씩 추가
   await expect(page.getByRole('heading', { name: '2 · 팀 드래프트 기록' })).toBeVisible()
-  const input = page.getByLabel('청룡팀에 선수 추가')
+  const input = page.getByLabel('청룡에 선수 추가')
   const firstChip = await page.locator('span.cursor-grab').first().innerText()
   await input.fill(firstChip)
   await input.press('Enter')

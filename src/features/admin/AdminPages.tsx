@@ -478,7 +478,7 @@ export function SeasonNewPage() {
   const name = `${year}년 ${half} 리그`
   const thisYear = new Date().getFullYear()
   const years = [...new Set([thisYear, thisYear + 1, thisYear + 2, year])].sort()
-  const [teamNames, setTeamNames] = useState(['A', 'B', 'C', 'D'])
+  const [teamNames, setTeamNames] = useState(['A팀', 'B팀', 'C팀', 'D팀'])
   const [captains, setCaptains] = useState<string[]>(['', '', '', ''])
   const ready =
     name.trim() && teamNames.every((t) => t.trim()) && captains.every(Boolean) && new Set(captains).size === 4

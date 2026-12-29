@@ -34,7 +34,7 @@ import {
   SelectField,
   cx,
 } from '@/components/ui'
-import { DoubleBadge, gameKindLabel, teamName, withTeamSuffix } from '@/components/game'
+import { DoubleBadge, gameKindLabel, teamName } from '@/components/game'
 import { usePageHeader } from '@/components/pageHeader'
 import {
   deriveGames,
@@ -138,7 +138,7 @@ function SubmissionEditor({
   // 모바일 상단 바: 뒤로 가기 + 제출서 이름 (디자인)
   usePageHeader({
     kind: 'back',
-    title: `제출서 · ${withTeamSuffix(myTeamName)}`,
+    title: `제출서 · ${myTeamName}`,
     sub: `${formatKoreanDate(schedule.game_date)} · ${
       schedule.kind === 'playoff' ? '플레이오프' : `${schedule.round}라운드 ${schedule.day_index}일차`
     }`,
@@ -195,9 +195,7 @@ function SubmissionEditor({
             </svg>
           </Link>
           <div className="min-w-0">
-            <h1 className="text-base font-bold lg:text-xl lg:font-black">
-              제출서 · {withTeamSuffix(myTeamName)}
-            </h1>
+            <h1 className="text-base font-bold lg:text-xl lg:font-black">제출서 · {myTeamName}</h1>
             <p className="text-xs text-slate-500 lg:text-sm">
               {formatKoreanDate(schedule.game_date)} ·{' '}
               {schedule.kind === 'playoff'
@@ -210,7 +208,7 @@ function SubmissionEditor({
           <span className="text-xs">마감 {formatDeadline(new Date(schedule.submission_deadline_at))}</span>
           {/* 경기마다 끊어서 줄이 바뀌게 한다(좁은 화면에서 낱말 중간에 끊기지 않도록) */}
           <span className="flex flex-wrap gap-x-1.5 text-[15px] font-bold">
-            <span className="whitespace-nowrap">{withTeamSuffix(myTeamName)} 경기:</span>
+            <span className="whitespace-nowrap">{myTeamName} 경기:</span>
             {myGames.length
               ? myGames.map((g, i) => {
                   const mine = g.black_team_id === teamId ? 'black' : 'white'

@@ -19,15 +19,7 @@ import { isDoublePoints } from '@/domain/rotation'
 import { STAT_SHORT_LABELS, STAT_TYPES, playerLine, teamFouls, teamLine } from '@/domain/stats'
 import { errorMessage } from '@/infrastructure/errors'
 import { Badge, Button, Card, Dialog, ErrorState, InlineAlert, LoadingBlock, cx } from '@/components/ui'
-import {
-  DoubleBadge,
-  GameStatusBadge,
-  SideChip,
-  gameKindLabel,
-  sideLabel,
-  teamLabel,
-  teamName,
-} from '@/components/game'
+import { DoubleBadge, GameStatusBadge, SideChip, gameKindLabel, sideLabel, teamName } from '@/components/game'
 import { usePageHeader } from '@/components/pageHeader'
 
 export function GameRoomPage() {
@@ -170,7 +162,7 @@ export function GameRoomPage() {
                   {sideLabel(side)}
                 </span>
                 <span className="max-w-full truncate text-lg font-black lg:text-2xl">
-                  {teamLabel(teams, teamId)}
+                  {teamName(teams, teamId)}
                 </span>
                 {g.status === 'live' && totals && (
                   <span className="text-xs text-brand-100">팀파울 {teamFouls(totals, teamId, quarter)}</span>
@@ -236,14 +228,14 @@ export function GameRoomPage() {
           return (
             <div key={s} className="flex justify-between gap-2 text-sm">
               <span>
-                {sideLabel(s)} · {teamLabel(teams, s === 'black' ? g.black_team_id : g.white_team_id)}
+                {sideLabel(s)} · {teamName(teams, s === 'black' ? g.black_team_id : g.white_team_id)}
               </span>
               <span className={st.live ? 'font-bold text-brand-700' : 'text-slate-500'}>{st.text}</span>
             </div>
           )
         })}
         <p className="border-t border-slate-100 pt-1.5 text-xs text-slate-500">
-          기록 담당 {teamLabel(teams, g.record_team_id)} · 심판 {teamLabel(teams, g.referee_team_id)}
+          기록 담당 {teamName(teams, g.record_team_id)} · 심판 {teamName(teams, g.referee_team_id)}
         </p>
       </section>
 
@@ -260,7 +252,7 @@ export function GameRoomPage() {
             >
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-[15px] font-black">
-                  {sideLabel(side)} · {teamLabel(teams, teamId)}
+                  {sideLabel(side)} · {teamName(teams, teamId)}
                 </h2>
                 <span className={cx('text-xs', double ? 'font-bold text-accent-800' : 'text-slate-500')}>
                   엔트리 {entries.length}명{double && ' · 승점 2배'}
@@ -351,7 +343,7 @@ export function GameRoomPage() {
             key={side}
             title={
               <span className="flex items-center gap-2">
-                <SideChip side={side} /> {teamLabel(teams, teamId)} 기록
+                <SideChip side={side} /> {teamName(teams, teamId)} 기록
               </span>
             }
           >

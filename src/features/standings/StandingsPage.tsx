@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useCurrentSeason, usePlayerSeasonStats, useSeasonBundle } from '@/application/queries'
 import { Card, EmptyState, ErrorState, LoadingBlock, PageTitle, cx } from '@/components/ui'
-import { withTeamSuffix } from '@/components/game'
 import { StandingsTable } from './StandingsTable'
 import { LEADER_CATEGORIES, sortLeaders } from './leaders'
 
@@ -83,7 +82,7 @@ export function StandingsPage() {
                     <tr key={r.player_id} className="tabular border-b last:border-0">
                       <td className="py-2 font-bold text-slate-500">{i + 1}</td>
                       <td className="font-semibold">{r.player_name}</td>
-                      <td>{r.team_name && withTeamSuffix(r.team_name)}</td>
+                      <td>{r.team_name && r.team_name}</td>
                       <td className="text-right">{r.games}</td>
                       <td className="text-right">{String(r[totalKey] ?? 0)}</td>
                       <td className="text-right font-black">{Number(r[c.key] ?? 0).toFixed(1)}</td>
