@@ -127,7 +127,11 @@ function LiveScoreboard({ game, bundle }: { game: Game; bundle: SeasonBundle }) 
           fouls={totals ? teamFouls(totals, g.black_team_id, quarter) : 0}
         />
         <div
-          className="tabular flex items-center gap-2.5 font-display text-[60px] font-bold leading-none lg:text-[76px]"
+          className={cx(
+            'tabular flex items-center gap-2.5 whitespace-nowrap font-display font-bold leading-none lg:text-[76px]',
+            // 세 자리 점수는 좁은 화면에서 글자를 줄여 한 줄에 담는다
+            Math.max(black, white) >= 100 ? 'text-[44px]' : 'text-[60px]',
+          )}
           aria-label={`${black} 대 ${white}`}
         >
           <span>{black}</span>

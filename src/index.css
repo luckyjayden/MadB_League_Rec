@@ -38,7 +38,7 @@
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Malgun Gothic', system-ui, sans-serif;
   /* 숫자·워드마크용 */
-  --font-display: 'Barlow Condensed', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --font-display: var(--font-sans);
 }
 
 :root {

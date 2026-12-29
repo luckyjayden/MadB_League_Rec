@@ -367,14 +367,16 @@ function Scoresheet({
             className="grid grid-cols-2 gap-1.5"
           >
             <ScoreBox
-              label={`블랙 · ${sideName('black')}`}
+              sideText="블랙"
+              label={sideName('black')}
               score={blackScore}
               fouls={teamFouls(totals, game.black_team_id, quarter)}
               dark
               mine={side === 'black'}
             />
             <ScoreBox
-              label={`화이트 · ${sideName('white')}`}
+              sideText="화이트"
+              label={sideName('white')}
               score={whiteScore}
               fouls={teamFouls(totals, game.white_team_id, quarter)}
               mine={side === 'white'}
@@ -535,8 +537,12 @@ function Scoresheet({
           )
         }
       >
-        <p className="tabular mb-2 text-center font-display text-5xl font-bold">
-          {sideName('black')} {blackScore} : {whiteScore} {sideName('white')}
+        <p className="mb-2 flex flex-wrap items-baseline justify-center gap-x-3 text-center font-bold">
+          <span className="text-xl">{sideName('black')}</span>
+          <span className="tabular whitespace-nowrap font-display text-5xl">
+            {blackScore} : {whiteScore}
+          </span>
+          <span className="text-xl">{sideName('white')}</span>
         </p>
         {game.status === 'finalized' ? (
           <InlineAlert tone="success">
@@ -653,12 +659,14 @@ function PlayerRow({
 }
 
 function ScoreBox({
+  sideText,
   label,
   score,
   fouls,
   dark,
   mine,
 }: {
+  sideText: string
   label: string
   score: number
   fouls: number
@@ -674,8 +682,20 @@ function ScoreBox({
           mine && 'outline-2 outline-offset-1 outline-brand-500',
         )}
       >
-        <span className="truncate text-[11px]">{label}</span>
-        <span className="tabular font-display text-4xl font-bold leading-none">{score}</span>
+        <span className="truncate text-[11px]">
+          {/* 좁은 화면에서는 팀 이름이 잘리지 않게 편 이름을 숨긴다(읽기 프로그램에는 그대로 전달) */}
+          <span className="sr-only min-[900px]:not-sr-only">{sideText} · </span>
+          {label}
+        </span>
+        {/* 세 자리 점수는 글자를 줄여 한 줄에 담는다 */}
+        <span
+          className={cx(
+            'tabular flex h-9 items-center justify-center whitespace-nowrap font-display font-bold leading-none',
+            score >= 100 ? 'text-[26px] tracking-tight' : 'text-4xl',
+          )}
+        >
+          {score}
+        </span>
       </div>
       <span className="whitespace-nowrap text-[11px] text-slate-500">
         팀파울 {fouls}

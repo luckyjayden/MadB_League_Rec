@@ -190,7 +190,19 @@ export function GameRoomPage() {
             {g.status === 'scheduled' ? (
               <span className="text-sm text-brand-100">vs</span>
             ) : (
-              <span className="tabular font-display text-[52px] font-bold leading-none lg:text-[76px]">
+              <span
+                className={cx(
+                  'tabular whitespace-nowrap font-display font-bold leading-none lg:text-[76px]',
+                  // 세 자리 점수는 좁은 화면에서 글자를 줄여 한 줄에 담는다
+                  totals &&
+                    Math.max(
+                      teamLine(totals, g.black_team_id).points,
+                      teamLine(totals, g.white_team_id).points,
+                    ) >= 100
+                    ? 'text-[38px]'
+                    : 'text-[52px]',
+                )}
+              >
                 {(['black', 'white'] as const).map((side, i) => {
                   const teamId = side === 'black' ? g.black_team_id : g.white_team_id
                   const forfeited = side === 'black' ? g.black_forfeit : g.white_forfeit

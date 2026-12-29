@@ -49,14 +49,6 @@ export default defineConfig(({ mode }) => {
           // 웹 글꼴은 처음 받은 뒤 캐시해 오프라인에서도 같은 모양을 유지한다(없으면 시스템 글꼴로 대체)
           runtimeCaching: [
             {
-              urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'google-fonts',
-                expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              },
-            },
-            {
               // Pretendard: 주소에 버전이 고정돼 있어 내용이 바뀌지 않는다. 글자 묶음 파일이 많아 넉넉히 둔다
               urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard@.*/,
               handler: 'CacheFirst',
