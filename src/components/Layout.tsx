@@ -226,6 +226,10 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       />
       <nav
         aria-label="전체 메뉴"
+        // 메뉴 안의 링크를 누르면 바로 닫는다. 닫지 않으면 뒤로 가기로 돌아왔을 때 메뉴가 다시 펼쳐진다
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a')) onClose()
+        }}
         className={cx(
           'safe-top absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col overflow-y-auto bg-white shadow-xl transition-transform',
           open ? 'translate-x-0' : 'translate-x-full',

@@ -21,6 +21,16 @@ test.describe('비로그인 방문자', () => {
 
     await expect(page.getByRole('heading', { name: '전체 일정' })).toBeVisible()
     await expect(page.locator('main ol > li')).toHaveCount(10)
+
+    // 뒤로 가기로 홈에 돌아왔을 때 메뉴가 다시 펼쳐져 있으면 안 된다
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: '오늘의 경기' })).toBeVisible()
+    await expect(page.locator('nav[aria-label="전체 메뉴"]').locator('..')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    await page.goForward()
+    await expect(page.getByRole('heading', { name: '전체 일정' })).toBeVisible()
     await page.getByRole('link', { name: /확정/ }).first().click()
     await expect(page.getByRole('region', { name: '스코어보드' })).toBeVisible()
     await expect(page.getByRole('button', { name: '기록 시작하기' })).toHaveCount(0)
