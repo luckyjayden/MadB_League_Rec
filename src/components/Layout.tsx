@@ -47,8 +47,22 @@ const TOP_NAV: MenuItem[] = [
   { to: '/standings', label: '순위' },
 ]
 
-function Wordmark({ className }: { className?: string }) {
-  return <span className={cx('font-display font-bold tracking-wide', className)}>Mad.B</span>
+/** 로고 이미지(가로 600×165). onGreen: 초록 바탕에서 묻히지 않게 흰 테두리를 두른다 */
+function Wordmark({ className, onGreen }: { className?: string; onGreen?: boolean }) {
+  return (
+    <img
+      src="/logo.png"
+      alt="Mad.B"
+      width={600}
+      height={165}
+      draggable={false}
+      className={cx(
+        'w-auto shrink-0 select-none self-start object-contain',
+        onGreen && 'logo-on-green',
+        className,
+      )}
+    />
+  )
 }
 
 function Header({ onMenu, page }: { onMenu: () => void; page: PageHeader | null }) {
@@ -91,7 +105,7 @@ function Header({ onMenu, page }: { onMenu: () => void; page: PageHeader | null 
         )}
       >
         <Link to="/" className="flex shrink-0 items-center" aria-label={`${getEnv().appName} 홈으로`}>
-          <Wordmark className="text-[30px] leading-none text-white lg:text-[34px]" />
+          <Wordmark onGreen className="h-[30px] lg:h-[34px]" />
         </Link>
         {admin && (
           <>
@@ -163,7 +177,7 @@ function Footer() {
           WIDE,
         )}
       >
-        <Wordmark className="text-xl text-brand-700 lg:text-[22px]" />
+        <Wordmark className="h-6 lg:h-7" />
         <span className="text-xs text-slate-500">Mad.B 농구 리그 기록 관리 시스템</span>
       </div>
     </footer>
@@ -218,7 +232,7 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
         )}
       >
         <div className="flex items-center justify-between px-5 pt-3">
-          <Wordmark className="text-[26px] text-brand-700" />
+          <Wordmark className="h-7" />
           <button
             type="button"
             onClick={onClose}

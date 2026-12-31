@@ -62,6 +62,12 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* 초록 바탕 위 로고: 초록 글자가 묻히지 않게 흰 테두리를 두른다 */
+.logo-on-green {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff)
+    drop-shadow(0 -1.5px 0 #fff);
+}
+
 /* 안내 문장의 마지막 줄에 낱말 하나만 남지 않게 한다(지원하는 브라우저에서만) */
 p {
   text-wrap: pretty;

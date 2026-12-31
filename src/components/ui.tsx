@@ -172,7 +172,13 @@ export function FullScreenMessage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-brand-700 px-6 text-center text-white">
-      <div className="font-display text-4xl font-bold tracking-wide">Mad.B</div>
+      <img
+        src="/logo.png"
+        alt="Mad.B"
+        width={600}
+        height={165}
+        className="logo-on-green h-12 w-auto shrink-0 object-contain"
+      />
       {loading && <Spinner />}
       <p className="text-lg font-semibold">{title}</p>
       {body && <p className="max-w-sm text-sm text-brand-100">{body}</p>}

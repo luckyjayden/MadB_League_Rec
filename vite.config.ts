@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'prompt',
-        includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+        includeAssets: ['favicon-32.png', 'favicon-48.png', 'logo.png', 'icons/apple-touch-icon.png'],
         manifest: {
           name: 'Mad.B 농구 리그',
           short_name: 'Mad.B 리그',
@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/auth\//],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           // 로컬 모드용 PGlite 자산(수 MB)은 미리 캐시하지 않는다
-          globIgnores: ['**/pglite*', '**/*.wasm', '**/*.data', '**/*.tar.gz'],
+          globIgnores: ['**/pglite*', '**/*.wasm', '**/*.data', '**/*.tar.gz', 'og-image.png'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           // 웹 글꼴은 처음 받은 뒤 캐시해 오프라인에서도 같은 모양을 유지한다(없으면 시스템 글꼴로 대체)
           runtimeCaching: [
